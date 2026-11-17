@@ -66,10 +66,10 @@ export const projects = [
     title: "TeleVault – Telegram Cloud Storage",
     description:
       "File storage system via Telegram bots with a full web UI for upload and retrieval, built with Node.js and the Telegram Bot API. Cost-efficient and scalable through creative API integration.",
-    image: "https://s.wordpress.com/mshots/v1/https%3A%2F%2Fvault.kushal.qzz.io%2F?w=800",
+    image: "/projects/televault.webp",
     tags: ["Node.js", "Telegram Bot API", "TypeScript"],
     githubUrl: "https://github.com/kushalshah0/TeleVault",
-    liveUrl: "https://vault.kushal.qzz.io/",
+    liveUrl: "https://tele-vault-flax.vercel.app/",
     featured: true,
   },
   {
@@ -77,10 +77,10 @@ export const projects = [
     title: "VoidMail – Disposable Email",
     description:
       "Temporary disposable email service with no signup and no tracking. Instantly generate throwaway inboxes for privacy-conscious browsing.",
-    image: "https://s.wordpress.com/mshots/v1/https%3A%2F%2Fmail.kushal.qzz.io%2F?w=800",
+    image: "/projects/voidmail.webp",
     tags: ["Node.js", "JavaScript"],
     githubUrl: "https://github.com/kushalshah0/VoidMail",
-    liveUrl: "https://mail.kushal.qzz.io/",
+    liveUrl: "https://voidmail.pages.dev/",
     featured: true,
   },
   {
@@ -88,7 +88,7 @@ export const projects = [
     title: "Hisab Barabar – Expense Splitter",
     description:
       "Cross-platform expense-splitting app for friends, roommates, and travel companions. Features equal/unequal/percentage splits, an optimized settlement algorithm to minimize transactions, Google OAuth, QR group sharing, and push notifications via Firebase.",
-    image: "https://s.wordpress.com/mshots/v1/https%3A%2F%2Fhisabbarabar.qzz.io%2F?w=800",
+    image: null,
     tags: ["React Native", "Next.js", "MongoDB", "TypeScript", "Firebase"],
     githubUrl: null,
     liveUrl: "https://hisabbarabar.qzz.io/",
@@ -99,7 +99,7 @@ export const projects = [
     title: "KeyHive – Password Manager",
     description:
       "Full-stack password manager with encrypted storage, secure authentication, and password generation. Built with TypeScript and modern security best practices.",
-    image: "https://s.wordpress.com/mshots/v1/https%3A%2F%2Fkeyhive.qzz.io%2F?w=800",
+    image: "/projects/keyhive.webp",
     tags: ["TypeScript", "React", "MongoDB"],
     githubUrl: "https://github.com/kushalshah0/KeyHive",
     liveUrl: "https://keyhive.qzz.io/",
@@ -110,10 +110,10 @@ export const projects = [
     title: "FlowTeX – LaTeX Editor",
     description:
       "Online LaTeX editor with real-time preview and compilation, making it easy to write and render LaTeX documents directly in the browser.",
-    image: "https://s.wordpress.com/mshots/v1/https%3A%2F%2Flatex.kushal.qzz.io%2F?w=800",
+    image: "/projects/flowtex.webp",
     tags: ["React", "JavaScript", "LaTeX"],
     githubUrl: "https://github.com/kushalshah0/FlowTeX",
-    liveUrl: "https://latex.kushal.qzz.io/",
+    liveUrl: "https://nexus-tex.vercel.app/",
     featured: true,
   },
   {
@@ -121,10 +121,10 @@ export const projects = [
     title: "CookieVault – Session Management",
     description:
       "Secure cookie and session management system built with Next.js, TypeScript, and MongoDB, implementing authentication and modern encryption best practices.",
-    image: "https://s.wordpress.com/mshots/v1/https%3A%2F%2Fcookie.kushal.qzz.io%2F?w=800",
+    image: "/projects/cookievault.webp",
     tags: ["Next.js", "TypeScript", "MongoDB"],
     githubUrl: "https://github.com/kushalshah0/CookieVault",
-    liveUrl: "https://cookie.kushal.qzz.io/",
+    liveUrl: "https://cookievault0.vercel.app/",
     featured: true,
   },
   {
@@ -132,7 +132,7 @@ export const projects = [
     title: "NeuraMind – AI Chat Assistant",
     description:
       "Real-time streaming AI chat interface with session management and syntax highlighting. Designed a scalable frontend architecture for LLM-based applications.",
-    image: "https://s.wordpress.com/mshots/v1/https%3A%2F%2Fneuramind.pages.dev%2F?w=800",
+    image: "/projects/neuramind.webp",
     tags: ["React", "Vite", "Tailwind CSS"],
     githubUrl: "https://github.com/kushalshah0/NeuraMind",
     liveUrl: "https://neuramind.pages.dev/",
@@ -143,7 +143,7 @@ export const projects = [
     title: "SharePulse – NEPSE Tracker",
     description:
       "Real-time Nepal Stock Exchange (NEPSE) monitoring dashboard with dynamic charts and portfolio tracking, built with React and Node.js.",
-    image: "https://s.wordpress.com/mshots/v1/https%3A%2F%2Fsharepulse.qzz.io%2F?w=800",
+    image: "/projects/sharepulse.webp",
     tags: ["React", "Node.js"],
     githubUrl: "https://github.com/kushalshah0/SharePulse",
     liveUrl: "https://sharepulse.qzz.io/",

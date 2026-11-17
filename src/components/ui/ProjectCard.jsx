@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, Github, Star } from 'lucide-react';
 
 const ProjectCard = ({ project }) => {
+  const [imgFailed, setImgFailed] = useState(false);
   const cardVariants = {
     hidden: { opacity: 0, scale: 0.9 },
     visible: {
@@ -28,10 +30,15 @@ const ProjectCard = ({ project }) => {
     >
       {/* Project Image */}
       <div className="relative h-56 overflow-hidden bg-secondary/20">
-        {project.image ? (
+        {project.image && !imgFailed ? (
           <img
             src={project.image}
             alt={project.title}
+            loading="lazy"
+            decoding="async"
+            width={800}
+            height={500}
+            onError={() => setImgFailed(true)}
             className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
           />
         ) : (
