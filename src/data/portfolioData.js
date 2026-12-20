@@ -4,7 +4,7 @@ export const personalInfo = {
   name: "Kushal Shah",
   role: "Full Stack Developer",
   tagline:
-    "Motivated and adaptable developer passionate about learning and building impactful web experiences.",
+    "Full stack developer in Kathmandu. React, Node.js and MongoDB at work; TeleVault, KeyHive and FlowTeX after hours.",
   email: "dev@kushalshah.com.np",
   location: "Kathmandu, Nepal",
   // Using an existing image from the older portfolio repo (keeps portfolio-pro self-contained)
@@ -16,48 +16,43 @@ export const personalInfo = {
 
 export const socialLinks = {
   github: "https://github.com/kushalshah0",
-  linkedin: "https://www.linkedin.com/in/",
+  linkedin: "https://www.linkedin.com/in/kushalshah0/",
   twitter: "https://twitter.com/",
   email: "mailto:dev@kushalshah.com.np",
 };
 
 export const about = {
+  greeting: "Hi, I'm Kushal.",
   description: [
-    "I'm a motivated and adaptable Full Stack Developer, constantly seeking new challenges.",
-    "Driven by a passion for learning, I'm committed to delivering top-notch results. With a positive attitude and a growth mindset, I'm prepared to make a significant impact and achieve remarkable outcomes.",
+    "A full stack engineer at CloudTech Services in Kathmandu. At work I build and ship production web apps with React, Node and MongoDB, from the interface down to the API.",
+    "After hours I build my own tools: a Telegram-backed cloud drive, a password manager, a LaTeX editor in the browser, an expense splitter. I like software that is fast, private by default and pleasant to use.",
   ],
+  // `value` animates (count-up); `suffix` is appended as-is.
   stats: [
-    { label: "Years Experience", value: "2020 - Present" },
-    { label: "Projects Completed", value: "9+" },
-    { label: "Technologies", value: "20+" },
-    { label: "Open Source", value: "Active" },
+    { label: "Coding since", value: 2020, suffix: "" },
+    { label: "Projects shipped", value: 9, suffix: "+" },
+    { label: "Tools in use", value: 27, suffix: "" },
+    { label: "Open source since", value: 2021, suffix: "" },
+  ],
+  now: {
+    role: "Associate Software Engineer",
+    company: "CloudTech Services",
+    study: "B.E. Computer Engineering, IOE Thapathali",
+    timeZone: "Asia/Kathmandu",
+  },
+  path: [
+    { year: "2020", label: "Freelancing" },
+    { year: "2023", label: "Computer Engineering" },
+    { year: "2026", label: "SE Intern" },
+    { year: "Now", label: "Associate SE" },
   ],
 };
 
 export const skills = {
-  frontend: [
-    "React Js",
-    "Next Js",
-    "HTML",
-    "CSS",
-    "JavaScript",
-    "Bootstrap",
-    "Material UI",
-    "Flutter",
-  ],
-  backend: ["Node Js", "Express Js", "Python", "MySQL", "MongoDB", "Firebase"],
-  tools: [
-    "Git",
-    "GitHub",
-    "Docker",
-    "Netlify",
-    "Postman",
-    "Figma",
-    "Android Studio",
-    "Java",
-    "Kotlin",
-    "XML",
-  ],
+  web: ["React Js", "Next Js", "TypeScript", "JavaScript", "Tailwind CSS", "Material UI", "Bootstrap", "HTML", "CSS"],
+  api: ["Node Js", "Express Js", "MongoDB", "MySQL", "Firebase", "Python"],
+  mobile: ["Flutter", "Kotlin", "Java", "XML", "Android Studio"],
+  ship: ["Git", "GitHub", "Docker", "Vercel", "Netlify", "Postman", "Figma"],
 };
 
 export const projects = [
@@ -65,11 +60,16 @@ export const projects = [
     id: 1,
     title: "TeleVault – Telegram Cloud Storage",
     description:
-      "File storage system via Telegram bots with a full web UI for upload and retrieval, built with Node.js and the Telegram Bot API. Cost-efficient and scalable through creative API integration.",
+      "Uses Telegram bots as a free storage backend: upload files through a web UI, they are stored in Telegram chats and fetched back on demand. Node.js and the Telegram Bot API.",
     image: "/projects/televault.webp",
     tags: ["Node.js", "Telegram Bot API", "TypeScript"],
     githubUrl: "https://github.com/kushalshah0/TeleVault",
     liveUrl: "https://tele-vault-flax.vercel.app/",
+    spotlight: {
+      problem: "Cloud storage costs money and runs out of space.",
+      built: "A web drive that stores your files in Telegram chats through bots and fetches them back on demand.",
+    },
+    category: "web",
     featured: true,
   },
   {
@@ -81,6 +81,7 @@ export const projects = [
     tags: ["Node.js", "JavaScript"],
     githubUrl: "https://github.com/kushalshah0/VoidMail",
     liveUrl: "https://voidmail.pages.dev/",
+    category: "web",
     featured: true,
   },
   {
@@ -92,17 +93,23 @@ export const projects = [
     tags: ["React Native", "Next.js", "MongoDB", "TypeScript", "Firebase"],
     githubUrl: null,
     liveUrl: "https://hisabbarabar.qzz.io/",
+    category: "mobile",
     featured: true,
   },
   {
     id: 4,
     title: "KeyHive – Password Manager",
     description:
-      "Full-stack password manager with encrypted storage, secure authentication, and password generation. Built with TypeScript and modern security best practices.",
+      "Password manager with an encrypted vault, account login and a built-in password generator. TypeScript and React on the front, MongoDB for storage.",
     image: "/projects/keyhive.webp",
     tags: ["TypeScript", "React", "MongoDB"],
     githubUrl: "https://github.com/kushalshah0/KeyHive",
     liveUrl: "https://keyhive.qzz.io/",
+    spotlight: {
+      problem: "Passwords end up reused, or saved in plain notes.",
+      built: "An encrypted vault behind a login, with a password generator. TypeScript and React, MongoDB for storage.",
+    },
+    category: "web",
     featured: true,
   },
   {
@@ -114,17 +121,23 @@ export const projects = [
     tags: ["React", "JavaScript", "LaTeX"],
     githubUrl: "https://github.com/kushalshah0/FlowTeX",
     liveUrl: "https://nexus-tex.vercel.app/",
+    spotlight: {
+      problem: "Writing LaTeX usually means installing a full TeX setup.",
+      built: "An editor in the browser that compiles as you type and shows the rendered document side by side.",
+    },
+    category: "web",
     featured: true,
   },
   {
     id: 6,
     title: "CookieVault – Session Management",
     description:
-      "Secure cookie and session management system built with Next.js, TypeScript, and MongoDB, implementing authentication and modern encryption best practices.",
+      "Saves and restores browser cookies and sessions behind a login, with the stored data encrypted. Next.js, TypeScript and MongoDB.",
     image: "/projects/cookievault.webp",
     tags: ["Next.js", "TypeScript", "MongoDB"],
     githubUrl: "https://github.com/kushalshah0/CookieVault",
     liveUrl: "https://cookievault0.vercel.app/",
+    category: "web",
     featured: true,
   },
   {
@@ -136,6 +149,7 @@ export const projects = [
     tags: ["React", "Vite", "Tailwind CSS"],
     githubUrl: "https://github.com/kushalshah0/NeuraMind",
     liveUrl: "https://neuramind.pages.dev/",
+    category: "web",
     featured: false,
   },
   {
@@ -147,17 +161,19 @@ export const projects = [
     tags: ["React", "Node.js"],
     githubUrl: "https://github.com/kushalshah0/SharePulse",
     liveUrl: "https://sharepulse.qzz.io/",
+    category: "web",
     featured: false,
   },
   {
     id: 9,
     title: "HTTP Server – Systems Programming",
     description:
-      "Fully functional HTTP server built from scratch in C++ using TCP sockets, covering concurrency handling and HTTP protocol design. Demonstrates strong understanding of low-level backend and networking concepts.",
+      "An HTTP server written from scratch in C++ on raw TCP sockets: it parses requests, serves responses and handles many connections at once.",
     image: null,
     tags: ["C++", "TCP Sockets", "Systems Programming"],
     githubUrl: null,
     liveUrl: null,
+    category: "systems",
     featured: false,
   },
   
@@ -171,9 +187,9 @@ export const experience = [
     company: "CloudTech Services",
     location: "Kathmandu, Nepal",
     period: "Nov 2026 - Present",
+    impact: "Promoted from intern in November 2026, after five months on the team.",
     description: [
-      "Promoted to Associate Software Engineer after my internship, building and maintaining full-stack web applications.",
-      "Working with the team on feature development, code reviews, and delivering production-ready solutions.",
+      "Build features across the front end, API and database, review teammates' pull requests, and take changes through QA to production.",
     ],
   },
   {
@@ -183,9 +199,9 @@ export const experience = [
     company: "CloudTech Services",
     location: "Kathmandu, Nepal",
     period: "Jun 2026 - Nov 2026",
+    impact: "Shipped features on the team's web apps with React, Node.js, Express and MongoDB.",
     description: [
-      "Worked as a Software Engineer Intern, contributing to full-stack web application development using MongoDB, Express.js, React, and Node.js.",
-      "Collaborated with the development team to build and maintain scalable web solutions.",
+      "Learned the team's release flow: feature branches, pull-request reviews and QA testing before anything reaches production.",
     ],
   },
   {
@@ -195,9 +211,9 @@ export const experience = [
     company: "Independent",
     location: "Remote",
     period: "2020 - Present",
+    impact: "Take small web projects end to end: agree the scope, build it, deploy it and hand it over.",
     description: [
-      "As a dedicated developer, I actively seek opportunities to bolster my skills and deliver impactful solutions.",
-      "Freelancing helps me balance academic commitments with real-world experience while honing my technical skills.",
+      "Fit around studies, it is where I first deployed real sites for real users.",
     ],
   },
   {
@@ -207,9 +223,9 @@ export const experience = [
     company: "Open Source",
     location: "Remote",
     period: "2021 - Present",
+    impact: "7 of my projects are public on GitHub, most with a live demo: TeleVault, KeyHive, FlowTeX, CookieVault, VoidMail and more.",
     description: [
-      "Actively contributed to open-source projects and collaborated with a diverse developer community.",
-      "Honed programming and problem-solving skills through real-world contributions.",
+      "Each repo has its source, a live demo link and a README on how to run it.",
     ],
   },
   {
@@ -220,7 +236,7 @@ export const experience = [
     location: "Kathmandu, Nepal",
     period: "2023 - Present",
     description: [
-      "As a Computer Engineering student at Thapathali Campus (IOE), I'm focused on expanding my knowledge and building real-world skills through challenging projects.",
+      "Coursework in data structures, operating systems, computer networks and databases, studied alongside full-time work.",
     ],
   },
   {
@@ -231,7 +247,7 @@ export const experience = [
     location: "Hetauda, Nepal",
     period: "2019 - 2022",
     description: [
-      "Completed high school education (2019-2022) with a focus on Science and Computer.",
+      "Science stream with Computer Science, where I wrote my first programs.",
     ],
   },
 ];

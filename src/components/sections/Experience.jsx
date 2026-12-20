@@ -1,92 +1,87 @@
-import { motion } from 'framer-motion';
+import { GraduationCap } from 'lucide-react';
 import { experience } from '../../data/portfolioData';
-import { Briefcase, Calendar, MapPin } from 'lucide-react';
-import { useMobile } from '../../hooks/useMobile';
+import Reveal from '../ui/Reveal';
+import SectionHeading from '../ui/SectionHeading';
 
-const Experience = () => {
-  const isMobile = useMobile();
+/*
+ * Work as a timeline: the current role highlighted and open, earlier roles compact, each
+ * led by one concrete result (`impact`). Education sits in a small strip underneath so
+ * the work reads first.
+ */
 
+const WORK = experience.filter((e) => e.type === 'work');
+const EDUCATION = experience.filter((e) => e.type === 'education');
+const isCurrent = (item) => item.period.includes('Present') && item === WORK[0];
+
+const Role = ({ item }) => {
+  const current = isCurrent(item);
   return (
-    <section id="experience" className="section-container">
-      <motion.div
-        initial={isMobile ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        className="max-w-3xl mx-auto text-center mb-16"
-      >
-        <h2 className="text-3xl md:text-5xl font-display font-bold text-foreground mb-4">
-          Experience
-        </h2>
-        <p className="text-lg text-muted-foreground">
-          My professional journey and career highlights.
-        </p>
-      </motion.div>
+    <Reveal as="li" className="relative pl-7 md:pl-10">
+      <span
+        aria-hidden
+        className={`absolute -left-[5px] top-2 h-2.5 w-2.5 rounded-full ring-4 ring-background ${
+          current ? 'bg-signal shadow-[0_0_12px_hsl(var(--signal))]' : 'bg-border'
+        }`}
+      />
+      <p className="eyebrow mb-2 md:absolute md:-left-[11.5rem] md:top-1.5 md:w-40 md:text-right md:mb-0">
+        {item.period}
+      </p>
 
-      <div className="max-w-3xl mx-auto relative">
-        {/* Vertical Line */}
-        <div className="absolute left-0 md:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-primary/50 via-primary/20 to-transparent transform -translate-x-1/2 hidden md:block" />
-
-        <div className="space-y-12">
-          {experience.map((item, index) => (
-            <motion.div
-              key={item.id}
-              initial={isMobile ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ delay: isMobile ? 0 : index * 0.1 }}
-              className={`relative flex flex-col md:flex-row gap-8 ${index % 2 === 0 ? 'md:flex-row-reverse' : ''
-                }`}
-            >
-              {/* Timeline Dot (Desktop) */}
-              <div className="absolute left-1/2 top-0 w-4 h-4 rounded-full border-2 border-primary bg-background transform -translate-x-1/2 hidden md:block z-10">
-                <div className="absolute inset-0 rounded-full animate-ping bg-primary/20" />
-              </div>
-
-              {/* Content Card */}
-              <div className="flex-1">
-                <div className="glass-card p-6 md:p-8 hover:border-primary/30 transition-colors group">
-                  <div className="flex items-start justify-between gap-4 mb-4">
-                    <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                      <Briefcase size={20} />
-                    </div>
-                    <span className="text-xs font-medium px-3 py-1 rounded-full bg-secondary text-secondary-foreground border border-white/5">
-                      {item.type.charAt(0).toUpperCase() + item.type.slice(1)}
-                    </span>
-                  </div>
-
-                  <h3 className="text-xl font-bold text-foreground mb-1">{item.title}</h3>
-                  <div className="text-primary font-medium mb-4">{item.company}</div>
-
-                  <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-6">
-                    <div className="flex items-center gap-1">
-                      <Calendar size={14} />
-                      {item.period}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <MapPin size={14} />
-                      {item.location}
-                    </div>
-                  </div>
-
-                  <ul className="space-y-2">
-                    {item.description.map((desc, i) => (
-                      <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                        <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/50 flex-shrink-0" />
-                        <span className="leading-relaxed">{desc}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              {/* Empty Space for Grid Alignment */}
-              <div className="flex-1 hidden md:block" />
-            </motion.div>
-          ))}
+      <div className={current ? 'surface p-6 md:p-7 ring-1 ring-signal/30' : 'py-1'}>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h3 className={`font-medium tracking-tight text-foreground ${current ? 'text-xl' : 'text-lg'}`}>{item.title}</h3>
+          {current && (
+            <span className="rounded-full bg-signal/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-signal">
+              Now
+            </span>
+          )}
         </div>
+        <p className="mt-0.5 text-sm">
+          <span className="text-primary font-medium">{item.company}</span>
+          <span className="text-muted-foreground"> · {item.location}</span>
+        </p>
+        {item.impact && (
+          <p className={`mt-3 text-foreground/85 ${current ? 'text-[16px]' : 'text-[15px]'} font-light`}>{item.impact}</p>
+        )}
+        {current && (
+          <ul className="mt-3 space-y-2">
+            {item.description.map((d) => (
+              <li key={d} className="flex gap-3 text-sm text-muted-foreground leading-relaxed">
+                <span aria-hidden className="mt-2 h-1 w-1 rounded-full bg-muted-foreground/60 flex-shrink-0" />
+                {d}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!current && item.description[0] && (
+          <p className="mt-1 text-sm font-light leading-relaxed text-muted-foreground">{item.description[0]}</p>
+        )}
       </div>
-    </section>
+    </Reveal>
   );
 };
+
+const Experience = () => (
+  <section id="experience" className="section-container">
+    <SectionHeading title="Experience" meta={`${WORK.length} roles`} />
+
+    <ol className="relative border-l ml-1.5 md:ml-[11.5rem] space-y-8">
+      {WORK.map((item) => <Role key={item.id} item={item} />)}
+    </ol>
+
+    <Reveal className="mt-12 md:ml-[11.5rem]">
+      <p className="eyebrow mb-3 flex items-center gap-2"><GraduationCap size={14} /> Education</p>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {EDUCATION.map((e) => (
+          <li key={e.id} className="surface p-4 md:p-5">
+            <p className="font-medium text-foreground">{e.title}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{e.company}</p>
+            <p className="eyebrow mt-2">{e.period}</p>
+          </li>
+        ))}
+      </ul>
+    </Reveal>
+  </section>
+);
 
 export default Experience;
