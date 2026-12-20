@@ -4,119 +4,340 @@
 
 @layer base {
   :root {
-    --background: 222 47% 11%;
-    /* Dark Blue-ish Black */
-    --foreground: 213 31% 91%;
+    --background: 228 30% 4%;      /* near-black #07080C */
+    --foreground: 220 33% 93%;     /* text    #E6EAF2 */
+    --card: 222 37% 10%;           /* surface #111725 */
+    --card-foreground: 220 33% 93%;
+    --popover: 222 37% 10%;
+    --popover-foreground: 220 33% 93%;
+    --primary: 222 100% 68%;       /* signal blue #5B8CFF */
+    --primary-foreground: 222 39% 7%;
+    --secondary: 222 31% 14%;
+    --secondary-foreground: 220 33% 93%;
+    --muted: 222 31% 14%;
+    --muted-foreground: 220 14% 62%;
+    --accent: 222 31% 14%;
+    --accent-foreground: 220 33% 93%;
+    --destructive: 0 72% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 28% 19%;         /* line    #222B3D */
+    --input: 220 28% 19%;
+    --ring: 222 100% 68%;
+    --signal: 31 100% 71%;         /* amber   #FFB86B — "now/live" states only */
+    --radius: 0.875rem;
 
-    --card: 222 47% 11%;
-    --card-foreground: 213 31% 91%;
+    --edge: 0 0% 100% / 0.06;      /* lit top edge of raised surfaces */
+    --shadow: 0 0% 0% / 0.55;
 
-    --popover: 222 47% 11%;
-    --popover-foreground: 213 31% 91%;
-
-    --primary: 210 100% 50%;
-    /* Bright Blue */
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 222 47% 11%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --ring: 224 76% 48%;
-
-    --radius: 0.75rem;
+    /* Glass: translucent fill + specular rim. */
+    --glass-fill: 220 40% 70% / 0.06;
+    --glass-fill-2: 220 40% 70% / 0.015;
+    --glass-rim: 0 0% 100% / 0.28;
+    --glass-rim-soft: 0 0% 100% / 0.05;
+    --glass-inner: 0 0% 100% / 0.07;
   }
 
-  /* Optional: Keep a light mode if user toggles, but default is dark-aesthetic */
   .light {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-
+    --background: 228 33% 97%;
+    --foreground: 224 44% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-
+    --card-foreground: 224 44% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 224 44% 10%;
+    --primary: 226 81% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 225 25% 93%;
+    --secondary-foreground: 224 44% 10%;
+    --muted: 225 25% 93%;
+    --muted-foreground: 222 13% 38%;
+    --accent: 225 25% 93%;
+    --accent-foreground: 224 44% 10%;
+    --border: 225 20% 86%;
+    --input: 225 20% 86%;
+    --ring: 226 81% 52%;
+    --signal: 26 90% 37%;
 
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
+    --edge: 0 0% 100% / 0.9;
+    --shadow: 224 44% 20% / 0.14;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --glass-fill: 0 0% 100% / 0.55;
+    --glass-fill-2: 0 0% 100% / 0.25;
+    --glass-rim: 0 0% 100% / 0.95;
+    --glass-rim-soft: 224 30% 40% / 0.10;
+    --glass-inner: 0 0% 100% / 0.7;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
-  }
-
-  /* Smooth Scrolling */
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+
+  h1, h2, h3 {
+    @apply font-display;
+    font-optical-sizing: auto;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
 
 @layer components {
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { @apply bg-transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-muted-foreground/25 rounded-full; }
 
-  /* Modern Scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/30 rounded-full hover:bg-muted-foreground/50 transition-colors;
-  }
-
-  /* Glassmorphism Utilities */
-  .glass {
-    @apply bg-background/90 md:bg-background/60 md:backdrop-blur-xl border border-white/10 shadow-lg;
-  }
-
-  .glass-card {
-    @apply bg-card/80 md:bg-card/40 md:backdrop-blur-lg border border-white/5 rounded-xl shadow-xl hover:border-white/10 transition-all duration-300;
-  }
-
-  /* Container Utility */
   .section-container {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16;
+    @apply max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 py-10 md:py-14;
   }
 
-  /* Text Effects */
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500;
+  /* Glass surface (Apple-style): translucent tinted fill, backdrop blur + saturation,
+     a 1px gradient rim lit at top-left / bottom-right, inner highlight, long soft shadow.
+     The rim is a masked ::before so it follows any border-radius. */
+  .surface {
+    @apply relative border-0 rounded-[1.25rem];
+    background: linear-gradient(145deg, hsl(var(--glass-fill)), hsl(var(--glass-fill-2)));
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    box-shadow:
+      inset 0 1px 1px hsl(var(--glass-inner)),
+      inset 0 -10px 24px -18px hsl(var(--glass-inner)),
+      0 1px 2px hsl(var(--shadow)),
+      0 30px 60px -30px hsl(var(--shadow));
   }
+  /* Glass for layers inside a 3D scene. backdrop-filter does not composite reliably
+     inside preserve-3d (and would re-blur on every tilt frame), so this is a dense
+     tinted fill with the same rim and inner light instead. */
+  .glass-3d {
+    @apply relative rounded-[1.25rem];
+    background: linear-gradient(160deg, hsl(var(--card) / 0.94), hsl(var(--background) / 0.92));
+    box-shadow:
+      inset 0 1px 1px hsl(var(--glass-inner)),
+      inset 0 -14px 28px -22px hsl(var(--glass-inner)),
+      0 2px 4px hsl(var(--shadow)),
+      0 40px 80px -30px hsl(var(--shadow));
+  }
+
+  .surface::before,
+  .glass-3d::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--glass-rim)) 0%,
+      hsl(var(--glass-rim-soft)) 28%,
+      hsl(var(--glass-rim-soft)) 72%,
+      hsl(var(--glass-rim) / 0.5) 100%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+
+  /* Small glass controls: pills, chips, icon buttons. */
+  .glass-pill {
+    @apply relative rounded-full;
+    background: linear-gradient(145deg, hsl(var(--glass-fill)), hsl(var(--glass-fill-2)));
+    -webkit-backdrop-filter: blur(14px) saturate(180%);
+    backdrop-filter: blur(14px) saturate(180%);
+    box-shadow:
+      inset 0 1px 1px hsl(var(--glass-inner)),
+      inset 0 0 0 1px hsl(var(--glass-rim-soft)),
+      0 8px 24px -12px hsl(var(--shadow));
+    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .glass-pill:hover {
+    box-shadow:
+      inset 0 1px 1px hsl(var(--glass-inner)),
+      inset 0 0 0 1px hsl(var(--glass-rim) / 0.5),
+      0 10px 28px -12px hsl(var(--shadow));
+  }
+
+  /* Skill globe chips: the glass look without backdrop-filter, since ~30 of them move every frame. */
+  .skill-chip {
+    background: linear-gradient(145deg, hsl(var(--glass-fill)), hsl(var(--glass-fill-2)));
+    box-shadow:
+      inset 0 1px 1px hsl(var(--glass-inner)),
+      inset 0 0 0 1px hsl(var(--glass-rim-soft)),
+      0 6px 18px -10px hsl(var(--shadow));
+  }
+
+  /* Ambient colour field behind the page, so glass has something to bend. */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .ambient span {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(90px);
+    opacity: 0.55;
+  }
+  .light .ambient span { opacity: 0.35; }
+
+  /* Wordmark like J A Y  R A N S I J N: mono, uppercase, wide tracking. */
+  .wordmark {
+    @apply font-mono uppercase text-[13px] font-medium tracking-[0.38em] text-foreground;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground;
+  }
+
+  /* Scroll reveal: content tips forward into place. Toggled by <Reveal>. */
+  .reveal {
+    opacity: 0;
+    transform: perspective(1200px) translateY(28px) rotateX(9deg);
+    transform-origin: 50% 0;
+    transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Pointer tilt: .tilt-host receives --rx/--ry from useTilt, .tilt child rotates. */
+  .tilt-host {
+    perspective: 1100px;
+  }
+  .tilt {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .tilt-glare {
+    position: relative;
+  }
+  .tilt-glare::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(28rem circle at var(--gx, 50%) var(--gy, 0%), hsl(0 0% 100% / 0.07), transparent 45%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .tilt-host:hover .tilt-glare::after {
+    opacity: 1;
+  }
+
+  /* Hero terminal scene: angled base pose + pointer tilt; children use translateZ. */
+  .scene-3d {
+    --bx: 8deg;
+    --by: 0deg;
+    transform-style: preserve-3d;
+    transform: rotateX(calc(var(--bx) + var(--rx, 0deg))) rotateY(calc(var(--by) + var(--ry, 0deg)));
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (min-width: 1024px) {
+    .scene-3d { --bx: 6deg; --by: -16deg; }
+  }
+  /* Call tile level meter for whoever is speaking. */
+  @keyframes meet-level {
+    0%, 100% { transform: scaleY(0.35); }
+    50% { transform: scaleY(1); }
+  }
+  /* Hero desktop: windows trade places as the day moves between apps. */
+  .ws-window {
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  }
+  /* Dock icon hop when an app becomes active. */
+  /* Lock screen: the last minute digit rolls 4 → 5; the break ring fills. */
+  @keyframes lock-tick {
+    from { transform: translateY(0); }
+    to { transform: translateY(-50%); }
+  }
+  @keyframes lock-ring {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes term-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes dock-hop {
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-9px); }
+  }
+  /* Liquid glass (skills deck): clear tinted fill, blur + saturation of what's behind,
+     a bright rim lit from the top-left, an inner sheen and a soft drop shadow. */
+  .liquid-glass {
+    border-radius: 1.4rem;
+    background:
+      linear-gradient(155deg, hsl(0 0% 100% / 0.55), hsl(0 0% 100% / 0.18) 45%, hsl(0 0% 100% / 0.28));
+    backdrop-filter: blur(16px) saturate(170%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    border: 1px solid hsl(0 0% 100% / 0.55);
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.85),
+      inset 0 -10px 24px -16px hsl(0 0% 100% / 0.6),
+      inset 1px 0 0 hsl(0 0% 100% / 0.35),
+      0 1px 2px hsl(var(--shadow)),
+      0 24px 48px -22px hsl(var(--shadow));
+  }
+  /* Dark: smoked glass. A dense neutral fill and almost no saturation boost, so the
+     coloured glows behind don't bleed in and the stacked layers don't add up to blue. */
+  .dark .liquid-glass {
+    background:
+      linear-gradient(155deg, hsl(var(--card) / 0.86), hsl(var(--card) / 0.74) 55%, hsl(var(--card) / 0.8));
+    backdrop-filter: blur(16px) saturate(110%);
+    -webkit-backdrop-filter: blur(16px) saturate(110%);
+    border-color: hsl(0 0% 100% / 0.1);
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.16),
+      inset 0 -10px 24px -18px hsl(0 0% 100% / 0.08),
+      0 1px 2px hsl(var(--shadow)),
+      0 24px 48px -22px hsl(var(--shadow));
+  }
+  /* The open card holds a list to read: a denser fill behind the text. */
+  .liquid-glass-strong {
+    background: linear-gradient(155deg, hsl(var(--card) / 0.88), hsl(var(--card) / 0.74));
+  }
+  .dark .liquid-glass-strong {
+    background: linear-gradient(155deg, hsl(var(--card) / 0.82), hsl(var(--card) / 0.68));
+  }
+
+  /* Stacked windows must not show each other through the glass. */
+  .ws-window.glass-3d {
+    background: linear-gradient(160deg, hsl(var(--card)), hsl(var(--background)));
+  }
+
+  /* Skills panel content swapping in on tab change. */
+  .tab-in {
+    animation: tab-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes tab-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab-in { animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .tilt, .scene-3d, .ws-window { transition: none; }
+  }
+}
+
+/* Hero pause button: freeze every CSS animation on the desktop screen (speaking bars,
+   dock hop, cursors) along with the script and the character video. */
+[data-paused] *,
+[data-paused] *::before,
+[data-paused] *::after {
+  animation-play-state: paused !important;
 }

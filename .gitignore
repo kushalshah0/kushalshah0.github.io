@@ -27,3 +27,13 @@ dist-ssr
 .env
 .env.local
 .env.production
+
+# Personal reference photos (character modelling), never publish
+photos/
+.playwright-mcp/
+.claude/settings.local.json
+
+# personal reference photos (never commit)
+new-photos/
+new-pp.png
+new-pp.webp

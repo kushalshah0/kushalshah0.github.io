@@ -8,10 +8,10 @@ export const useInView = (options = {}) => {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setIsInView(true);
-        if (options.once) {
+        if (options.once !== false) {
           observer.disconnect();
         }
-      } else if (!options.once) {
+      } else if (options.once === false) {
         setIsInView(false);
       }
     }, {
