@@ -1,98 +1,171 @@
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { about, personalInfo, socialLinks } from '../../data/portfolioData';
+import { GitCommitHorizontal } from 'lucide-react';
+import { useLatestPush } from '../../hooks/useLatestPush';
+import avatar from '../../assets/avatar.webp';
 import { useInView } from '../../hooks/useInView';
-import { about, personalInfo } from '../../data/portfolioData';
-import profileImg from '../../assets/profile.png';
+import { useCountUp } from '../../hooks/useCountUp';
+import Reveal from '../ui/Reveal';
+import SectionHeading from '../ui/SectionHeading';
+import Presenter from '../presenter/Presenter';
+import aboutIdle from '../../assets/presenter/about-idle.webm';
+import aboutPoster from '../../assets/presenter/about-poster.webp';
 
-import { useMobile } from '../../hooks/useMobile';
+/*
+ * About as a bento of glass tiles: intro, "now", path, and four counters.
+ * Tiles use .glass-3d (no backdrop blur), so a whole grid of them stays cheap to scroll.
+ * The 3D me sits on the top edge of the "now" tile (seat ≈ 62% down the clip).
+ */
+const Tile = ({ className = '', delay = 0, children }) => (
+  <Reveal delay={delay} className={`glass-3d p-6 sm:p-7 ${className}`}>
+    {children}
+  </Reveal>
+);
+
+const fmtTime = (tz) =>
+  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(new Date());
+
+// Local time in Kathmandu, refreshed every 30s.
+const useLocalTime = (tz) => {
+  const [time, setTime] = useState(() => fmtTime(tz));
+  useEffect(() => {
+    const id = setInterval(() => setTime(fmtTime(tz)), 30_000);
+    return () => clearInterval(id);
+  }, [tz]);
+  return time;
+};
+
+const Stat = ({ label, value, suffix, start }) => {
+  const n = useCountUp(value, start);
+  return (
+    <>
+      <p className="font-display text-4xl md:text-5xl font-light tracking-tight text-foreground tabular-nums">
+        {n}
+        {suffix}
+      </p>
+      <p className="eyebrow mt-2">{label}</p>
+    </>
+  );
+};
 
 const About = () => {
-  const [ref, isInView] = useInView({ threshold: 0.2 });
-  const isMobile = useMobile();
-
-  const container = {
-    hidden: { opacity: isMobile ? 1 : 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: isMobile ? 0 : 0.08,
-        delayChildren: isMobile ? 0 : 0.2
-      }
-    },
-  };
-
-  const item = {
-    hidden: { opacity: isMobile ? 1 : 0, y: isMobile ? 0 : 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: isMobile ? 0 : 0.5,
-        ease: "easeOut"
-      }
-    },
-  };
+  const time = useLocalTime(about.now.timeZone);
+  const push = useLatestPush(socialLinks.github.split('/').pop());
+  const [statsRef, statsIn] = useInView({ threshold: 0.4 });
 
   return (
-    <section id="about" className="section-container !pt-0 md:!pt-16 -mt-10 md:mt-0">
-      <motion.div ref={ref} initial="hidden" animate={isInView ? 'visible' : 'hidden'} variants={container}>
+    <section id="about" className="section-container">
+      <SectionHeading title="About" meta={personalInfo.location} />
 
-
-
-        {/* Desktop Layout - Unified Glass Card */}
-        <motion.div variants={item} className="glass-card p-8 md:p-10 rounded-3xl border border-white/5 relative overflow-hidden max-w-5xl mx-auto">
-          {/* Background Decoration */}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-[100px] -z-10" />
-
-          {/* Image and Bio - Side by Side on Desktop */}
-          <div className="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-8 lg:gap-12 mb-8">
-            {/* Profile Image - Left Side (Desktop only) */}
-            <div className="hidden lg:block">
-              <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-white/10 shadow-2xl relative sticky top-8">
-                <img
-                  src={profileImg}
-                  alt={personalInfo.name}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+      <div className="grid grid-cols-2 lg:grid-cols-12 gap-4">
+        {/* Intro */}
+        <Tile className="col-span-2 lg:col-span-7 lg:row-span-2">
+          <div className="flex items-center gap-4">
+            {/* Real photo, background removed, framed head-to-chest */}
+            <div className="shrink-0 w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden ring-1 ring-white/15 bg-gradient-to-br from-primary/25 via-primary/5 to-emerald-400/15">
+              <img
+                src={avatar}
+                alt={personalInfo.name}
+                width={378}
+                height={447}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-top"
+              />
             </div>
-
-            {/* Bio Text - Right Side */}
             <div>
-              <div className="flex items-center gap-4 mb-4">
-                <h3 className="text-2xl font-bold text-foreground">Who I am</h3>
-                <div className="lg:hidden ml-auto w-20 h-20 rounded-full overflow-hidden border-2 border-white/10 shadow-lg flex-shrink-0">
-                  <img src={profileImg} alt={personalInfo.name} loading="lazy" className="w-full h-full object-cover" />
-                </div>
-              </div>
-              <div className="space-y-4 text-muted-foreground leading-relaxed text-base md:text-lg">
-                {about.description.map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
-              </div>
+              <h3 className="text-2xl md:text-3xl font-light tracking-tight text-foreground">{about.greeting}</h3>
+              <p className="eyebrow mt-1">{personalInfo.role}</p>
             </div>
           </div>
-
-          {/* Metrics - Full Width at Bottom */}
-          <div className="pt-8 border-t border-white/5">
-            <h4 className="text-sm font-medium text-primary mb-6 uppercase tracking-wider">Impact & Metrics</h4>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {about.stats.map((s) => (
-                <div key={s.label} className="p-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors">
-                  <div className="text-2xl md:text-3xl font-display font-bold text-foreground mb-1">{s.value}</div>
-                  <div className="text-xs md:text-sm text-muted-foreground">{s.label}</div>
-                </div>
-              ))}
-            </div>
+          <div className="mt-6 space-y-4 text-base md:text-[17px] font-light text-muted-foreground leading-relaxed">
+            {about.description.map((p) => <p key={p}>{p}</p>)}
           </div>
+        </Tile>
 
-          <div className="pt-8 border-t border-white/5 mt-8">
-            <p className="text-sm text-muted-foreground italic text-center">
-              "Always learning, always shipping."
+        {/* Now: the 3D me sits on this tile's top edge */}
+        <Tile
+          delay={80}
+          className="relative col-span-2 sm:col-span-1 lg:col-span-5 min-h-[190px] flex flex-col justify-between"
+        >
+          <div className="lg:max-w-[48%]">
+            <p className="eyebrow flex items-center gap-2">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-60" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              </span>
+              Now
+            </p>
+            <p className="mt-3 text-lg font-light text-foreground leading-snug">{about.now.role}</p>
+            <p className="text-sm font-light text-muted-foreground">{about.now.company}</p>
+            {push && (
+              <a
+                href={push.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 flex items-start gap-1.5 text-[12.5px] font-light leading-snug text-muted-foreground hover:text-foreground"
+              >
+                <GitCommitHorizontal size={14} className="mt-[2px] shrink-0 text-primary" />
+                <span className="line-clamp-2">
+                  Last push to <span className="font-medium text-foreground/85">{push.repo}</span>, {push.when}: “{push.message}”
+                </span>
+              </a>
+            )}
+          </div>
+          <div className="mt-6 flex items-end justify-between gap-4 text-sm font-light text-muted-foreground">
+            <p className="max-w-[60%]">{about.now.study}</p>
+            <p className="text-right shrink-0">
+              <span className="block font-mono text-foreground tabular-nums">{time}</span>
+              <span className="eyebrow">Kathmandu · UTC+5:45</span>
             </p>
           </div>
-        </motion.div>
-      </motion.div>
+
+          <Presenter
+            loop={aboutIdle}
+            poster={aboutPoster}
+            width={400}
+            height={584}
+            enter="drop"
+            seat={{ top: 62, left: 24, width: 52 }}
+            className="top-0 -translate-y-[62%] right-2 xl:right-4 lg:w-[210px] xl:w-[240px] 2xl:w-[270px] 2xl:-translate-y-[56%]"
+          />
+        </Tile>
+
+        {/* Path */}
+        <Tile delay={160} className="col-span-2 sm:col-span-1 lg:col-span-5">
+          <p className="eyebrow">Path</p>
+          <ol className="relative mt-5 grid grid-cols-4">
+            <span aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[27px] h-px bg-foreground/15" />
+            {about.path.map((step, i) => {
+              const last = i === about.path.length - 1;
+              return (
+                <li key={step.label} className="flex flex-col items-center text-center">
+                  <span className={`font-mono text-xs ${last ? 'text-primary' : 'text-muted-foreground'}`}>
+                    {step.year}
+                  </span>
+                  <span
+                    className={`relative mt-2 h-2.5 w-2.5 rounded-full ring-4 ring-background ${
+                      last ? 'bg-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.25)]' : 'bg-foreground/30'
+                    }`}
+                  />
+                  <span className={`mt-3 text-xs leading-tight ${last ? 'text-foreground' : 'text-muted-foreground'}`}>
+                    {step.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Tile>
+
+        {/* Counters */}
+        <div ref={statsRef} className="col-span-2 lg:col-span-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {about.stats.map((s, i) => (
+            <Tile key={s.label} delay={200 + i * 60}>
+              <Stat {...s} start={statsIn} />
+            </Tile>
+          ))}
+        </div>
+      </div>
     </section>
   );
 };

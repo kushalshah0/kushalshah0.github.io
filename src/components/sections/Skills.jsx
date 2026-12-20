@@ -1,138 +1,72 @@
-import { motion } from 'framer-motion';
-import { useInView } from '../../hooks/useInView';
+import { useState } from 'react';
 import { skills } from '../../data/portfolioData';
-import { Cpu, Globe, Wrench } from 'lucide-react';
-import { useMobile } from '../../hooks/useMobile';
+import { usageFor } from '../../data/skillUsage';
+import Reveal from '../ui/Reveal';
+import SectionHeading from '../ui/SectionHeading';
+import SkillSphere from '../skills/SkillSphere';
+import SkillDeck from '../skills/SkillDeck';
+import Presenter from '../presenter/Presenter';
+import skillsIdle from '../../assets/presenter/skills-idle.webm';
+import skillsPoster from '../../assets/presenter/skills-poster.webp';
 
-const SkillCard = ({ title, items, icon: Icon, delay }) => {
-  const isMobile = useMobile();
-  const adjustedDelay = isMobile ? 0 : delay;
+// Grouped by what I build with them; each becomes one card.
+const GROUPS = [
+  {
+    key: 'web', title: 'Web UI', items: skills.web, dot: 'bg-primary',
+    blurb: 'Interfaces in React and Next.js, typed with TypeScript and styled with Tailwind.',
+  },
+  {
+    key: 'api', title: 'APIs & data', items: skills.api, dot: 'bg-emerald-400',
+    blurb: 'REST APIs in Node and Express, with data in MongoDB, MySQL or Firebase.',
+  },
+  {
+    key: 'mobile', title: 'Mobile', items: skills.mobile, dot: 'bg-violet-400',
+    blurb: 'Native Android with Kotlin, Java and XML layouts; cross-platform with Flutter.',
+  },
+  {
+    key: 'ship', title: 'Ship', items: skills.ship, dot: 'bg-amber-400',
+    blurb: 'Git and GitHub for every change, Docker, deploys on Vercel and Netlify, Postman for APIs, Figma for designs.',
+  },
+];
 
-  // Technology logo mapping using DevIcons (theme-aware)
-  const getTechIcon = (tech) => {
-    const iconMap = {
-      'React Js': 'react',
-      'Next Js': 'nextjs',
-      'HTML': 'html5',
-      'CSS': 'css3',
-      'JavaScript': 'javascript',
-      'Bootstrap': 'bootstrap',
-      'Material UI': 'materialui',
-      'Flutter': 'flutter',
-      'Node Js': 'nodejs',
-      'Express Js': 'express',
-      'Python': 'python',
-      'MySQL': 'mysql',
-      'MongoDB': 'mongodb',
-      'Firebase': 'firebase',
-      'Git': 'git',
-      'GitHub': 'github',
-      'Docker': 'docker',
-      'Netlify': 'netlify',
-      'Postman': 'postman',
-      'Figma': 'figma',
-      'Android Studio': 'androidstudio',
-      'Java': 'java',
-      'Kotlin': 'kotlin',
-      'XML': 'xml'
-    };
-    return iconMap[tech] || null;
-  };
+const ITEMS = GROUPS.flatMap((g) => g.items.map((name) => ({ name, group: g.key })));
 
-  return (
-    <motion.div
-      initial={isMobile ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: adjustedDelay, duration: isMobile ? 0 : 0.5 }}
-      whileHover={{ y: -5 }}
-      className="glass-card p-6 md:p-8 rounded-3xl h-full border border-white/5 hover:border-primary/30 transition-all duration-300 group"
-    >
-      <div className="flex items-center gap-4 mb-6">
-        <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:scale-110 transition-transform duration-300">
-          <Icon size={24} />
-        </div>
-        <h3 className="text-xl font-display font-semibold text-foreground">{title}</h3>
-      </div>
+// Per skill: where it shipped. Per group: how many distinct projects use any of its skills.
+const CARDS = GROUPS.map((g) => {
+  const skillsIn = g.items.map((name) => ({ name, ...usageFor(name) }));
+  const projects = new Set(skillsIn.flatMap((sk) => sk.projects));
+  return { ...g, skills: skillsIn, projectCount: projects.size, atWork: skillsIn.some((sk) => sk.work.length) };
+});
 
-      <div className="flex flex-wrap gap-2">
-        {items.map((skill, i) => {
-          const iconSlug = getTechIcon(skill);
-          return (
-            <motion.span
-              key={skill}
-              initial={isMobile ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: isMobile ? 0 : (adjustedDelay + i * 0.05) }}
-              whileHover={{ scale: 1.05 }}
-              className="px-4 py-2 rounded-xl text-sm font-medium bg-secondary/50 text-secondary-foreground border border-white/5 hover:border-primary/20 hover:bg-primary/5 transition-colors cursor-default flex items-center gap-2"
-            >
-              {iconSlug && (
-                <img
-                  src={`https://cdn.jsdelivr.net/gh/devicons/devicon/icons/${iconSlug}/${iconSlug}-original.svg`}
-                  alt={skill}
-                  className={`w-5 h-5 ${['express', 'github'].includes(iconSlug) ? 'dark:invert' : ''}`}
-                  onError={(e) => {
-                    // Fallback to plain version if original doesn't exist
-                    e.target.src = `https://cdn.jsdelivr.net/gh/devicons/devicon/icons/${iconSlug}/${iconSlug}-plain.svg`;
-                  }}
-                />
-              )}
-              {skill}
-            </motion.span>
-          );
-        })}
-      </div>
-    </motion.div>
-  );
-};
-
+// The globe is decorative (aria-hidden); the deck is the readable list of every skill.
+// Pointing at a card, or opening it, turns the globe to that group.
 const Skills = () => {
+  const [active, setActive] = useState(null);
+
   return (
-    <section id="skills" className="section-container relative">
-      {/* Background Decor */}
-      <div className="absolute top-1/2 left-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -z-10" />
+    <section id="skills" className="section-container">
+      <SectionHeading title="Skills" meta={`${ITEMS.length} tools`}>
+        Grouped by what I build with them. Open a card to see where each one shipped.
+      </SectionHeading>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        className="max-w-3xl mx-auto text-center mb-16"
-      >
-        <h2 className="text-3xl md:text-5xl font-display font-bold text-foreground mb-4">
-          Technical Arsenal
-        </h2>
-        <p className="text-lg text-muted-foreground">
-          The tools and technologies I use to bring ideas to life.
-        </p>
-      </motion.div>
+      <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-x-40 xl:gap-x-44 items-center">
+        <div className="relative hidden md:block max-w-[480px] w-full mx-auto">
+          <Reveal>
+            <SkillSphere items={ITEMS} highlight={active} />
+          </Reveal>
+          {/* Standing in the gap, pointing back at the globe. */}
+          <Presenter
+            loop={skillsIdle}
+            poster={skillsPoster}
+            width={360}
+            height={714}
+            className="bottom-2 -right-[150px] xl:-right-[175px] 2xl:-right-[205px] lg:w-[170px] xl:w-[195px] 2xl:w-[225px]"
+          />
+        </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr">
-        <div className="md:col-span-1 lg:col-span-1">
-          <SkillCard
-            title="Frontend"
-            items={skills.frontend}
-            icon={Globe}
-            delay={0}
-          />
-        </div>
-        <div className="md:col-span-1 lg:col-span-1">
-          <SkillCard
-            title="Backend"
-            items={skills.backend}
-            icon={Cpu}
-            delay={0.1}
-          />
-        </div>
-        <div className="md:col-span-1 lg:col-span-1">
-          <SkillCard
-            title="Tools & DevOps"
-            items={skills.tools}
-            icon={Wrench}
-            delay={0.2}
-          />
-        </div>
+        <Reveal delay={120}>
+          <SkillDeck cards={CARDS} onFocusGroup={setActive} />
+        </Reveal>
       </div>
     </section>
   );
