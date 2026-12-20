@@ -1,0 +1,485 @@
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Command, Wifi, BatteryFull, Pause, Play, Coffee } from 'lucide-react';
+import teamsIcon from '../../assets/app-icons/teams.svg';
+import trashIcon from '../../assets/app-icons/trash.svg';
+import vscodeIcon from '../../assets/app-icons/vscode.svg';
+import terminalIcon from '../../assets/app-icons/terminal.svg';
+import chromeIcon from '../../assets/app-icons/chrome.svg';
+import { useTilt } from '../../hooks/useTilt';
+import { useDayScript } from './useDayScript';
+import { APPS, DONE_TIME, STAGES, WALLPAPERS } from './script';
+import MeetWindow from './MeetWindow';
+import CodeWindow from './CodeWindow';
+import TerminalWindow from './TerminalWindow';
+import BrowserWindow from './BrowserWindow';
+import DevDesk from './character/DevDesk';
+import avatar from '../../assets/avatar.webp';
+
+/*
+ * My desktop on a light-framed screen, with me at the desk in front of it. useDayScript plays
+ * a working day; this draws it:
+ *
+ *   menu bar   active app + the day's clock
+ *   windows    Teams, Code, Terminal, Chrome; the active one in front, recent ones behind
+ *   switching  Mission Control between steps of the day (every window zooms out into a
+ *              grid, the next is picked, it zooms in), ⌘-Tab for quick hops inside a step
+ *   toasts     calendar / GitHub / Vercel notifications, top right
+ *   dock       open apps get a dot; the active one hops. Decorative only: the character's
+ *              reactions follow the script, so visitors can't switch apps themselves
+ *   controls   a pause button in the menu bar; pausing freezes the screen and the character
+ *   break      a coffee break between Code and Test: the screen locks while he leans back
+ *
+ * The screen is laid out at a fixed 640×400 and scaled to fit, like a real display, so
+ * nothing reflows between breakpoints. Only transforms and opacity animate.
+ * Phones get app-switcher style cards instead of a desktop.
+ */
+
+const W = 640;
+const H = 400;
+const RECT = { left: 24, top: 34, width: 592, height: 296 };
+
+// Real app logos, bundled (no CDN wait in the hero), on macOS-style app tiles: the
+// squircle (a superellipse, not a rounded square), a soft white-to-grey gradient, a light
+// rim on top and the dock's drop shadow. The logo fills about 62% of the tile, as on macOS.
+// Terminal has its own full-bleed tile.
+const SQUIRCLE = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 0C88 0 100 12 100 50S88 100 50 100 0 88 0 50 12 0 50 0Z"/></svg>',
+)}")`;
+const ICONS = {
+  meet: { src: teamsIcon, logo: 0.74 },
+  code: { src: vscodeIcon, logo: 0.6 },
+  term: { src: terminalIcon, logo: 1 },
+  web:  { src: chromeIcon, logo: 0.68 },
+};
+
+export const AppIcon = ({ app, size = 34 }) => {
+  const { src, logo } = ICONS[app];
+  const full = logo === 1;
+  const mask = { WebkitMaskImage: SQUIRCLE, maskImage: SQUIRCLE, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' };
+  return (
+    <span className="relative grid shrink-0 [filter:drop-shadow(0_1px_1px_rgb(0_0_0/0.18))_drop-shadow(0_3px_5px_rgb(0_0_0/0.16))]" style={{ width: size, height: size }}>
+      <span
+        className={`grid place-items-center ${full ? '' : 'bg-gradient-to-b from-white to-[#e4e4ea] shadow-[inset_0_1px_0_rgb(255_255_255),inset_0_-1px_1px_rgb(0_0_0/0.08)]'}`}
+        style={{ width: size, height: size, ...mask }}
+      >
+        <img
+          src={src}
+          alt=""
+          width={size}
+          height={size}
+          draggable={false}
+          className={full ? 'h-full w-full' : 'object-contain [filter:drop-shadow(0_1px_1px_rgb(0_0_0/0.15))]'}
+          style={full ? undefined : { width: size * logo, height: size * logo }}
+        />
+      </span>
+    </span>
+  );
+};
+
+// Normal desktop: the front window, then recent ones peeking out behind it.
+const STACK = [
+  { transform: 'none', zIndex: 4 },
+  { transform: 'translate(-14px, -9px) scale(0.97)', zIndex: 3 },
+  { transform: 'translate(14px, -16px) scale(0.94)', zIndex: 2 },
+  { transform: 'translate(0, -20px) scale(0.91)', zIndex: 1 },
+];
+// Mission Control: the open windows, in dock order, laid out centred on the screen like
+// macOS does (1 → middle, 2 → side by side, 3 → two over one, 4 → 2×2).
+// Offsets are from the window's normal centre.
+const MC_SCALE = 0.42;
+const LAYOUTS = {
+  1: [[0, -8]],
+  2: [[-150, -8], [150, -8]],
+  // Rows 164px apart: the top row clears the menu bar, each label clears the window below
+  // it (outline included), and the bottom labels clear the dock.
+  3: [[-150, -88], [150, -88], [0, 76]],
+  4: [[-150, -88], [150, -88], [-150, 76], [150, 76]],
+};
+const missionSpots = (opened) => {
+  const open = APPS.filter((a) => opened.includes(a.key));
+  const spots = LAYOUTS[open.length] ?? LAYOUTS[4];
+  return Object.fromEntries(open.map((a, i) => [a.key, spots[i]]));
+};
+
+const useWide = () => {
+  const q = '(min-width: 640px)';
+  const [wide, setWide] = useState(() => typeof window === 'undefined' || window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+};
+
+const useFitScale = (ref) => {
+  const [scale, setScale] = useState(0.9);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(([e]) => setScale(e.contentRect.width / W));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return scale;
+};
+
+const renderWindow = (key, day, props) => {
+  if (key === 'meet') return <MeetWindow key={key} {...day.meet} {...props} />;
+  if (key === 'code') return <CodeWindow key={key} {...day.code} {...props} />;
+  if (key === 'term') return <TerminalWindow key={key} {...day.term} {...props} />;
+  return <BrowserWindow key={key} {...day.web} {...props} />;
+};
+
+const MenuBar = ({ app, time, paused, locked, onTogglePause }) => (
+  <div className={`absolute inset-x-0 top-0 z-40 h-[22px] flex items-center gap-3.5 px-3 text-[11px] transition-colors duration-500 ${locked ? 'bg-transparent text-white' : 'bg-white/45 dark:bg-black/40 text-neutral-900 dark:text-white/90'}`}>
+    <span className={`flex items-center gap-3.5 transition-opacity duration-300 ${locked ? 'opacity-0' : 'opacity-100'}`}>
+      <Command size={11} />
+      <span className="font-semibold">{APPS.find((a) => a.key === app)?.name}</span>
+      <span className="opacity-80">File</span>
+      <span className="opacity-80">Edit</span>
+      <span className="opacity-80">View</span>
+      <span className="opacity-80">Window</span>
+    </span>
+    <span className="ml-auto flex items-center gap-3 opacity-90">
+      <button
+        type="button"
+        onClick={onTogglePause}
+        aria-label={paused ? 'Play the day' : 'Pause the day'}
+        aria-pressed={paused}
+        className="grid h-[18px] w-[18px] place-items-center rounded hover:bg-black/10 dark:hover:bg-white/15"
+      >
+        {paused ? <Play size={11} fill="currentColor" /> : <Pause size={11} fill="currentColor" />}
+      </button>
+      <Wifi size={12} />
+      <BatteryFull size={14} />
+      <span className={`tabular-nums font-medium transition-opacity duration-300 ${locked ? 'opacity-0' : ''}`}>Tue {time}</span>
+    </span>
+  </div>
+);
+
+const Dock = ({ app, opened }) => (
+  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-end gap-2 rounded-2xl border border-white/40 dark:border-white/10 bg-white/35 dark:bg-white/10 px-2.5 pt-1.5 pb-1 backdrop-blur-md">
+    {APPS.map((a) => (
+      <div key={a.key} className="flex flex-col items-center gap-[3px]">
+        <span
+          key={app === a.key ? `on-${app}` : a.key}
+          className={`block ${app === a.key ? 'animate-[dock-hop_0.5s_ease-out]' : ''}`}
+        >
+          <AppIcon app={a.key} size={32} />
+        </span>
+        <span className={`w-1 h-1 rounded-full transition-opacity ${opened.includes(a.key) ? 'bg-neutral-800/70 dark:bg-white/80' : 'opacity-0'}`} />
+      </div>
+    ))}
+    <span className="mx-0.5 mb-2 h-7 w-px bg-neutral-900/15 dark:bg-white/15" />
+    <div className="flex flex-col items-center gap-[3px]">
+      {/* macOS trash: the bare can, no tile */}
+      <img src={trashIcon} alt="" width={32} height={32} draggable={false} className="block w-8 h-8 [filter:drop-shadow(0_2px_3px_rgb(0_0_0/0.22))]" />
+      <span className="w-1 h-1 opacity-0" />
+    </div>
+  </div>
+);
+
+const Toasts = ({ toasts }) => (
+  <div className="absolute top-[30px] right-2.5 z-30 w-[210px] space-y-1.5">
+    <AnimatePresence initial={false}>
+      {toasts.map((t) => (
+        <motion.div
+          key={t.id}
+          layout
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 40 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-center gap-2 rounded-xl bg-white/90 dark:bg-neutral-800/95 px-2.5 py-2 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.35)]"
+        >
+          <AppIcon app={t.app} size={24} />
+          <div className="min-w-0">
+            <p className="text-[10.5px] font-semibold leading-tight text-neutral-900 dark:text-white">{t.title}</p>
+            <p className="truncate text-[10.5px] leading-tight text-neutral-600 dark:text-white/70">{t.text}</p>
+          </div>
+        </motion.div>
+      ))}
+    </AnimatePresence>
+  </div>
+);
+
+// Centred by a static wrapper: framer-motion owns the panel's transform (for the scale),
+// so a translate on the panel itself would be overwritten and push it off-centre.
+const Switcher = ({ hud, opened }) => (
+  <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center pb-6">
+    <AnimatePresence>
+      {hud && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.94 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.97 }}
+          transition={{ duration: 0.18 }}
+          className="flex gap-2 rounded-2xl bg-neutral-800/60 p-2.5 shadow-2xl"
+        >
+          {APPS.filter((a) => opened.includes(a.key)).map((a) => (
+            <div key={a.key} className={`flex flex-col items-center gap-1 rounded-xl px-2 pt-2 pb-1 transition-colors duration-200 ${hud === a.key ? 'bg-white/25' : ''}`}>
+              <AppIcon app={a.key} size={46} />
+              <span className={`text-[10px] text-white transition-opacity ${hud === a.key ? 'opacity-100' : 'opacity-0'}`}>{a.name}</span>
+            </div>
+          ))}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  </div>
+);
+
+/*
+ * Coffee break: the macOS lock screen. A big clock that ticks over to 12:45, an "On a
+ * break" pill with a countdown ring, a notification arriving while he's away, and my
+ * avatar at the bottom. Fades in over the dimmed wallpaper; on 'leaving' it lifts and
+ * fades out like an unlock. Flex-centred so it fits the desktop and the phone card alike.
+ * CSS animations only (clock tick, ring), so the pause button freezes it too.
+ */
+export const LockScreen = ({ brk, className = '', compact = false }) => {
+  const on = brk.lock === 'locked';
+  const leaving = brk.lock === 'leaving';
+  return (
+    <div
+      aria-hidden={!brk.lock || undefined}
+      className={`pointer-events-none absolute inset-0 z-30 flex flex-col items-center text-white transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        on ? 'opacity-100 scale-100 duration-500' : leaving ? 'opacity-0 scale-[1.04] duration-[450ms]' : 'opacity-0 scale-[0.98] duration-300'
+      } ${compact ? 'pt-8' : 'pt-14'} ${className}`}
+    >
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/20 via-black/[0.06] to-black/30 dark:from-black/40 dark:via-black/20 dark:to-black/45" />
+      <p className={`font-medium text-white/85 ${compact ? 'text-[12px]' : 'text-[13px]'}`}>Tuesday</p>
+      {brk.lock && (
+        <p className={`flex font-display font-light leading-none tabular-nums tracking-tight ${compact ? 'text-[56px]' : 'text-[76px]'}`}>
+          12:4
+          <span className="relative inline-block h-[1em] overflow-hidden">
+            <span className="flex flex-col animate-[lock-tick_0.45s_cubic-bezier(0.22,1,0.36,1)_1.3s_both]">
+              <span>4</span>
+              <span>5</span>
+            </span>
+          </span>
+        </p>
+      )}
+
+      <div className="mt-3 flex items-center gap-1.5 rounded-full bg-white/20 py-1 pl-1.5 pr-3 text-[11px] font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]">
+        <span className="relative grid h-5 w-5 place-items-center">
+          {brk.lock && (
+            <svg viewBox="0 0 20 20" className="absolute inset-0 -rotate-90">
+              <circle cx="10" cy="10" r="8.5" fill="none" stroke="rgb(255 255 255 / 0.25)" strokeWidth="2" />
+              <circle
+                cx="10" cy="10" r="8.5" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"
+                pathLength="1" strokeDasharray="1" className="animate-[lock-ring_1s_linear_both]"
+                style={{ animationDuration: `${brk.ms}ms` }}
+              />
+            </svg>
+          )}
+          <Coffee size={10} strokeWidth={2.5} />
+        </span>
+        On a coffee break
+      </div>
+
+      <div className={`mt-4 h-[46px] ${compact ? 'w-[230px]' : 'w-[250px]'}`}>
+        <AnimatePresence>
+          {brk.toast && (
+            <motion.div
+              key={brk.toast.id}
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center gap-2 rounded-xl bg-white/80 dark:bg-neutral-800/85 px-2.5 py-2 text-neutral-900 dark:text-white shadow-[0_10px_30px_-10px_rgb(0_0_0/0.5)]"
+            >
+              <AppIcon app={brk.toast.app} size={24} />
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-semibold leading-tight">{brk.toast.title}</p>
+                <p className="truncate text-[10.5px] leading-tight text-neutral-600 dark:text-white/70">{brk.toast.text}</p>
+              </div>
+              <span className="ml-auto self-start text-[9px] text-neutral-500 dark:text-white/50">now</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className={`mt-auto flex flex-col items-center gap-1 ${compact ? 'pb-5' : 'pb-7'}`}>
+        <img src={avatar} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-white/40" />
+        <span className="text-[11px] font-medium text-white/90">Kushal</span>
+      </div>
+    </div>
+  );
+};
+
+const Screen = ({ day, controls }) => {
+  const fitRef = useRef(null);
+  const scale = useFitScale(fitRef);
+  const mission = day.mode === 'mission';
+  const time = day.finished ? DONE_TIME : STAGES[day.stage].time;
+  const locked = day.brk.lock !== null;
+
+  // Front-to-back order for the normal desktop: the current app, then most recent.
+  const [order, setOrder] = useState(['meet', 'code', 'term', 'web']);
+  useEffect(() => {
+    setOrder((o) => (o[0] === day.app ? o : [day.app, ...o.filter((k) => k !== day.app)]));
+  }, [day.app]);
+
+  const spots = missionSpots(day.opened);
+  const styleFor = (key) => {
+    const open = day.opened.includes(key);
+    const base = { position: 'absolute', ...RECT };
+    if (mission) {
+      const [dx, dy] = spots[key] ?? [0, 0];
+      return { ...base, transform: `translate(${dx}px, ${dy}px) scale(${MC_SCALE})`, opacity: open ? 1 : 0, zIndex: 2 };
+    }
+    const s = STACK[order.indexOf(key)];
+    if (locked) return { ...base, ...s, opacity: 0, transform: `${s.transform === 'none' ? '' : s.transform} scale(0.96)` };
+    return { ...base, ...s, opacity: open ? 1 : 0, ...(open ? {} : { transform: 'scale(0.9)' }) };
+  };
+
+  return (
+    // Own flat layer in the tilted scene: without it Chromium hit-tests the scaled screen
+    // wrongly and the dock / pause buttons can't be clicked.
+    <div className="relative [transform:translateZ(0)]" data-paused={controls.paused || undefined} data-mode={day.mode} data-hud={day.hud ?? ''}>
+      {/* Light bezel: a hairline gradient rim, like aluminium catching the light */}
+      <div className="rounded-[14px] p-[3px] bg-gradient-to-b from-white via-white/70 to-white/40 dark:from-white/30 dark:via-white/10 dark:to-white/5 ring-1 ring-black/[0.06] dark:ring-white/10 shadow-[0_1px_0_rgb(255_255_255/0.8)_inset,0_2px_4px_hsl(var(--shadow)),0_40px_80px_-30px_hsl(var(--shadow))]">
+        <div ref={fitRef} className="relative overflow-hidden rounded-[11px]" style={{ height: H * scale }}>
+          <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }}>
+            {/* Wallpaper, one layer per step so the light changes through the day */}
+            {WALLPAPERS.map((bg, i) => (
+              <div
+                key={bg}
+                className="absolute inset-0 transition-opacity duration-1000"
+                style={{ background: bg, opacity: i === day.stage ? 1 : 0 }}
+              />
+            ))}
+            <div className={`absolute inset-0 bg-black/45 transition-opacity duration-500 ${mission ? 'opacity-100' : 'opacity-0 dark:opacity-70'}`} />
+
+            <MenuBar app={day.app} time={time} locked={locked} {...controls} />
+            <LockScreen brk={day.brk} />
+
+            {APPS.map(({ key }) =>
+              renderWindow(key, day, {
+                style: styleFor(key),
+                className: `ws-window ${mission && key === day.app ? 'outline outline-[6px] outline-primary/80 outline-offset-4' : ''}`,
+                'aria-hidden': key !== day.app || undefined,
+              }),
+            )}
+
+            {/* Mission Control labels */}
+            {APPS.map(({ key, name }) => (
+              <span
+                key={key}
+                className={`absolute z-10 w-[120px] -ml-[60px] text-center text-[11px] font-medium text-white transition-opacity duration-300 ${
+                  mission && day.opened.includes(key) ? 'opacity-100 delay-200' : 'opacity-0'
+                }`}
+                style={{
+                  left: RECT.left + RECT.width / 2 + (spots[key]?.[0] ?? 0),
+                  top: RECT.top + RECT.height / 2 + (spots[key]?.[1] ?? 0) + (RECT.height * MC_SCALE) / 2 + 6,
+                }}
+              >
+                {name}
+              </span>
+            ))}
+
+            <Toasts toasts={day.toasts} />
+            <Switcher hud={day.hud} opened={day.opened} />
+            <div className={`absolute inset-0 z-20 transition-[opacity,transform] duration-500 ${locked ? 'opacity-0 translate-y-3' : ''}`}>
+              <Dock app={day.app} opened={day.opened} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Phones: the app switcher. The active app's card in the middle, its neighbours peeking.
+const Recents = ({ day, controls }) => {
+  const active = APPS.findIndex((a) => a.key === day.app);
+  return (
+    <div className="relative h-[330px]" data-paused={controls.paused || undefined} data-mode={day.mode} data-hud={day.hud ?? ''}>
+      {APPS.map(({ key, name }, i) => {
+        const d = i - active;
+        return (
+          <div
+            key={key}
+            className="ws-window absolute inset-x-0 top-0 bottom-0"
+            style={{
+              transform: `translateX(${d * 90}%) scale(${d === 0 ? 1 : 0.86})`,
+              opacity: Math.abs(d) > 1 ? 0 : d === 0 ? 1 : 0.55,
+              zIndex: d === 0 ? 2 : 1,
+            }}
+            aria-hidden={d !== 0 || undefined}
+          >
+            <div className="flex items-center gap-1.5 h-7 px-1 text-[12px] font-medium text-foreground/80">
+              <AppIcon app={key} size={20} /> {name}
+              {d === 0 && (
+                <button
+                  type="button"
+                  onClick={controls.onTogglePause}
+                  aria-label={controls.paused ? 'Play the day' : 'Pause the day'}
+                  aria-pressed={controls.paused}
+                  className="ml-auto grid h-7 w-7 place-items-center rounded-full text-foreground/70 hover:bg-foreground/10"
+                >
+                  {controls.paused ? <Play size={13} fill="currentColor" /> : <Pause size={13} fill="currentColor" />}
+                </button>
+              )}
+            </div>
+            {renderWindow(key, day, { className: 'absolute inset-x-0 top-8 bottom-0' })}
+          </div>
+        );
+      })}
+      {/* Coffee break: the lock screen over the active card, header (and pause) left visible */}
+      <div
+        className={`absolute inset-x-0 top-8 bottom-0 z-[3] overflow-hidden rounded-xl transition-opacity duration-500 ${day.brk.lock ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        style={{ background: WALLPAPERS[2] }}
+      >
+        <LockScreen brk={day.brk} compact />
+      </div>
+    </div>
+  );
+};
+
+const Desktop3D = () => {
+  const reduceMotion = useReducedMotion();
+  const tiltRef = useTilt(5);
+  const wide = useWide();
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const el = tiltRef.current;
+    if (!el) return undefined;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [tiltRef]);
+
+  const [userPaused, setUserPaused] = useState(false);
+  const day = useDayScript({ active: visible, paused: userPaused, reduceMotion });
+  const controls = { paused: userPaused, onTogglePause: () => setUserPaused((p) => !p) };
+
+  return (
+    <div ref={tiltRef} className="tilt-host relative pt-6 pb-12 sm:px-2">
+      <div className="scene-3d relative flex flex-col">
+        <div
+          aria-hidden
+          className="absolute -inset-12 [transform:translateZ(-120px)] bg-[radial-gradient(closest-side,hsl(var(--primary)/0.30),transparent)]"
+        />
+
+        {wide ? <Screen day={day} controls={controls} /> : <Recents day={day} controls={controls} />}
+      </div>
+
+      {/* Outside the tilted scene on purpose: only the desktop reacts to the pointer. */}
+      <DevDesk
+        active={visible && !userPaused}
+        stage={day.stage}
+        finished={day.finished}
+        failed={day.term.lines.some((l) => l.type === 'error')}
+        breakCue={day.brk.cue}
+        onBreak={day.brk.signal}
+        className="-bottom-6 sm:-right-2 lg:-right-10 xl:-right-24 2xl:-right-36"
+      />
+    </div>
+  );
+};
+
+export default Desktop3D;
