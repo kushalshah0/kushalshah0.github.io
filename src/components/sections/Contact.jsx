@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Mail, MapPin, Send, CheckCircle, AlertCircle, Copy, Check, Github, Linkedin, Clock, Globe2, MessageSquare } from 'lucide-react';
+import { Mail, MapPin, Send, CheckCircle, AlertCircle, Copy, Check, Github, Linkedin } from 'lucide-react';
 import { personalInfo, socialLinks } from '../../data/portfolioData';
 import Reveal from '../ui/Reveal';
 import Presenter from '../presenter/Presenter';
@@ -13,32 +13,13 @@ const SOCIALS = [
 ];
 
 const FIELDS = [
-  { name: 'name', label: 'Name', placeholder: 'Jane Doe', autoComplete: 'name' },
-  { name: 'email', label: 'Email', placeholder: 'jane@company.com', autoComplete: 'email', type: 'email' },
-  { name: 'message', label: 'Message', placeholder: 'What are you working on?', rows: 5 },
+  { name: 'name', label: 'Name', placeholder: 'Your name', autoComplete: 'name' },
+  { name: 'email', label: 'Email', placeholder: 'you@example.com', autoComplete: 'email', type: 'email' },
+  { name: 'message', label: 'Message', placeholder: 'A project, a role, or just hello. Tell me a bit about it.', rows: 5 },
 ];
 
 const fieldClass =
   'w-full rounded-xl border border-foreground/10 bg-background/50 px-4 py-3 text-foreground shadow-[inset_0_1px_2px_hsl(var(--shadow)/0.35)] outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground/60 focus:border-primary/60 focus:bg-background/70 focus:ring-4 focus:ring-primary/15';
-
-// My local time, ticking each minute, so visitors know when a reply is likely.
-const useLocalTime = () => {
-  const fmt = () =>
-    new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kathmandu' }).format(new Date());
-  const [time, setTime] = useState(fmt);
-  useEffect(() => {
-    const id = setInterval(() => setTime(fmt()), 30000);
-    return () => clearInterval(id);
-  }, []);
-  return time;
-};
-
-const Fact = ({ Icon, label, value }) => (
-  <div className="min-w-0">
-    <dt className="eyebrow flex items-center gap-1.5"><Icon size={12} />{label}</dt>
-    <dd className="mt-1 truncate text-sm font-medium text-foreground">{value}</dd>
-  </div>
-);
 
 const Field = ({ name, label, rows, type = 'text', value, onChange, ...rest }) => {
   const id = `contact-${name}`;
@@ -111,7 +92,6 @@ const Contact = () => {
     }
   };
 
-  const time = useLocalTime();
   const sent = status.type === 'success';
 
   return (
@@ -137,12 +117,21 @@ const Contact = () => {
               Let&apos;s build<br />
               <span className="inline-block pb-1 bg-gradient-to-r from-primary to-sky-500 bg-clip-text text-transparent dark:to-sky-300">something.</span>
             </h2>
-            <p className="mt-5 max-w-md text-lg font-light leading-relaxed text-muted-foreground">
+            <p className="mt-5 max-w-md max-sm:max-w-[64%] text-lg font-light leading-relaxed text-muted-foreground">
               Have a project, a role, or a question? Email me or send a message.
             </p>
 
 
-            <div className="mt-8 mb-10 max-w-md space-y-3">
+            <div className="relative mt-8 lg:mt-auto max-w-md space-y-3">
+              {/* Phones: standing on the email card's top edge, presenting the headline. */}
+              <Presenter
+                screen="mobile"
+                loop={idle}
+                poster={poster}
+                width={360}
+                height={714}
+                className="!mt-0 bottom-full right-1 w-[112px]"
+              />
               <div className="liquid-glass flex items-center gap-3 sm:gap-4 !rounded-2xl p-3 sm:p-4">
                 <span className="glass-pill p-2.5 text-primary"><Mail size={18} /></span>
                 <a href={`mailto:${personalInfo.email}`} className="group min-w-0">
@@ -185,11 +174,6 @@ const Contact = () => {
                 </span>
               </div>
             </div>
-            <dl className="mt-auto grid max-w-md grid-cols-3 gap-4 border-t border-foreground/[0.08] pt-5 lg:mb-1">
-              <Fact Icon={MessageSquare} label="Reply" value="Within a day" />
-              <Fact Icon={Clock} label="My time" value={`${time} NPT`} />
-              <Fact Icon={Globe2} label="Work" value="Remote" />
-            </dl>
           </div>
 
           {/* Full column width, feet down in the panel's bottom padding, presenting the headline. */}
@@ -200,21 +184,6 @@ const Contact = () => {
               width={360}
               height={714}
               className="-bottom-8 xl:-bottom-10 left-0 w-full"
-            />
-          </div>
-
-          {/* Phones: he stands on the form's top edge, pointing at the line that introduces it. */}
-          <div className="relative -mb-10 h-[214px] lg:hidden">
-            <p className="absolute left-1 top-9 max-w-[58%] text-lg font-light leading-snug text-foreground">
-              Prefer a form? <span className="text-muted-foreground">Write it here.</span>
-            </p>
-            <Presenter
-              screen="mobile"
-              loop={idle}
-              poster={poster}
-              width={360}
-              height={714}
-              className="bottom-0 right-4 w-[108px]"
             />
           </div>
 
