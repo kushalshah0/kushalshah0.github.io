@@ -203,6 +203,21 @@ const Contact = () => {
             />
           </div>
 
+          {/* Phones: he stands on the form's top edge, pointing at the line that introduces it. */}
+          <div className="relative -mb-10 h-[214px] lg:hidden">
+            <p className="absolute left-1 top-9 max-w-[58%] text-lg font-light leading-snug text-foreground">
+              Prefer a form? <span className="text-muted-foreground">Write it here.</span>
+            </p>
+            <Presenter
+              screen="mobile"
+              loop={idle}
+              poster={poster}
+              width={360}
+              height={714}
+              className="bottom-0 right-4 w-[108px]"
+            />
+          </div>
+
           <div className="liquid-glass liquid-glass-strong relative p-5 sm:p-8">
             <p className="text-xl font-light tracking-tight text-foreground">Send a message</p>
             <p className="mt-1 text-sm text-muted-foreground">It lands straight in my inbox.</p>

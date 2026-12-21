@@ -86,9 +86,9 @@ const About = () => {
         {/* Now: the 3D me sits on this tile's top edge */}
         <Tile
           delay={80}
-          className="relative col-span-2 sm:col-span-1 lg:col-span-5 min-h-[190px] flex flex-col justify-between"
+          className="relative col-span-2 sm:col-span-1 lg:col-span-5 min-h-[190px] flex flex-col justify-between max-sm:mt-28"
         >
-          <div className="lg:max-w-[48%]">
+          <div className="max-sm:max-w-[60%] lg:max-w-[48%]">
             <p className="eyebrow flex items-center gap-2">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-60" />
@@ -128,6 +128,17 @@ const About = () => {
             enter="drop"
             seat={{ top: 62, left: 24, width: 52 }}
             className="top-0 -translate-y-[62%] right-2 xl:right-4 lg:w-[210px] xl:w-[240px] 2xl:w-[270px] 2xl:-translate-y-[56%]"
+          />
+          {/* Phones: smaller, same seat on the top edge (the tile leaves room above it). */}
+          <Presenter
+            screen="mobile"
+            loop={aboutIdle}
+            poster={aboutPoster}
+            width={400}
+            height={584}
+            enter="drop"
+            seat={{ top: 62, left: 24, width: 52 }}
+            className="top-0 right-3 w-[130px] -translate-y-[62%] sm:hidden"
           />
         </Tile>
 

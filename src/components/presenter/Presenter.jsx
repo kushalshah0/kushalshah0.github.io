@@ -8,19 +8,20 @@ import { useEffect, useRef, useState } from 'react';
  * Without an intro clip the loop springs into place instead (rising up, or dropping onto a ledge).
  *
  * Clips load only when the section is about to scroll in, and pause when it scrolls out.
- * Below lg nothing shows (no room beside the content); Safari (no VP9 alpha) and reduced
- * motion get the still.
+ * `screen`: 'desktop' shows from lg up; 'mobile' shows below lg, for a second, smaller
+ * placement on phones. The hidden one never intersects, so it never loads its clip.
+ * Safari (no VP9 alpha, so every iPhone browser) and reduced motion get the still.
  */
 const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-const canAnimate = () =>
-  window.matchMedia('(min-width: 1024px)').matches &&
+const canAnimate = (screen) =>
+  window.matchMedia(screen === 'mobile' ? '(max-width: 1023px)' : '(min-width: 1024px)').matches &&
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
   !isSafari();
 
 // `seat` (optional, % of the clip box): a soft contact shadow where the figure meets the page,
 // e.g. { top: 62, left: 30, width: 45 } for someone sitting on an edge.
 // `enter` (no intro clip): 'rise' springs up into place, 'drop' lands from just above.
-const Presenter = ({ poster, intro, loop, width, height, seat, enter = 'rise', className = '' }) => {
+const Presenter = ({ poster, intro, loop, width, height, seat, enter = 'rise', screen = 'desktop', className = '' }) => {
   const rootRef = useRef(null);
   const introRef = useRef(null);
   const loopRef = useRef(null);
@@ -31,7 +32,7 @@ const Presenter = ({ poster, intro, loop, width, height, seat, enter = 'rise', c
   const [introGone, setIntroGone] = useState(false);
   const [introSettled, setIntroSettled] = useState(false); // landed: show the seat shadow
 
-  useEffect(() => setAnimate(canAnimate()), []);
+  useEffect(() => setAnimate(canAnimate(screen)), [screen]);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -99,7 +100,7 @@ const Presenter = ({ poster, intro, loop, width, height, seat, enter = 'rise', c
       ref={rootRef}
       aria-hidden
       style={{ aspectRatio: `${width} / ${height}` }}
-      className={`pointer-events-none select-none absolute hidden lg:block ${className}`}
+      className={`pointer-events-none select-none absolute ${screen === 'mobile' ? 'lg:hidden' : 'hidden lg:block'} ${className}`}
     >
       {seat && (animate === false || phase === 'loop' || (phase === 'intro' && introSettled)) && (
         <div
