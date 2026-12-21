@@ -24,7 +24,7 @@ export const socialLinks = {
 export const about = {
   greeting: "Hi, I'm Kushal.",
   description: [
-    "A full stack engineer at CloudTech Services in Kathmandu. At work I build and ship production web apps with React, Node and MongoDB, from the interface down to the API.",
+    "A full stack engineer in Kathmandu. By day I build and ship production web apps with React, Node and MongoDB, from the interface down to the API.",
     "After hours I build my own tools: a Telegram-backed cloud drive, a password manager, a LaTeX editor in the browser, an expense splitter. I like software that is fast, private by default and pleasant to use.",
   ],
   // `value` animates (count-up); `suffix` is appended as-is.

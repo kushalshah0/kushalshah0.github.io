@@ -37,7 +37,7 @@ const Role = ({ item }) => {
           )}
         </div>
         <p className="mt-0.5 text-sm">
-          <span className="text-primary font-medium">{item.company}</span>
+          <span className="text-foreground/80">{item.company}</span>
           <span className="text-muted-foreground"> · {item.location}</span>
         </p>
         {item.impact && (
