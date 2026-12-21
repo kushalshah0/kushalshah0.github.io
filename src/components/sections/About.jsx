@@ -59,7 +59,18 @@ const About = () => {
 
       <div className="grid grid-cols-2 lg:grid-cols-12 gap-4">
         {/* Intro */}
-        <Tile className="col-span-2 lg:col-span-7 lg:row-span-2">
+        <Tile className="relative col-span-2 lg:col-span-7 lg:row-span-2">
+          {/* Phones: sitting on this card's top edge, upper body beside the About title. */}
+          <Presenter
+            screen="mobile"
+            loop={aboutIdle}
+            poster={aboutPoster}
+            width={400}
+            height={584}
+            enter="drop"
+            seat={{ top: 62, left: 24, width: 52 }}
+            className="top-0 -right-1 w-[148px] -translate-y-[62%] sm:hidden"
+          />
           <div className="flex items-center gap-4">
             {/* Real photo, background removed, framed head-to-chest */}
             <div className="shrink-0 w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden ring-1 ring-white/15 bg-gradient-to-br from-primary/25 via-primary/5 to-emerald-400/15">
@@ -74,7 +85,12 @@ const About = () => {
               />
             </div>
             <div>
-              <h3 className="text-2xl md:text-3xl font-light tracking-tight text-foreground">{about.greeting}</h3>
+              <h3 className="text-2xl md:text-3xl font-light tracking-tight text-foreground">
+                {/* Phones: name on its own line, clear of the character's legs. */}
+                {about.greeting.replace(/ (\S+)$/, '\u0000$1').split('\u0000').map((part, i) => (
+                  <span key={part}>{i > 0 && <br className="sm:hidden" />}{i > 0 && <span className="max-sm:hidden"> </span>}{part}</span>
+                ))}
+              </h3>
               <p className="eyebrow mt-1">{personalInfo.role}</p>
             </div>
           </div>
@@ -86,9 +102,9 @@ const About = () => {
         {/* Now: the 3D me sits on this tile's top edge */}
         <Tile
           delay={80}
-          className="relative col-span-2 sm:col-span-1 lg:col-span-5 min-h-[190px] flex flex-col justify-between max-sm:mt-28"
+          className="relative col-span-2 sm:col-span-1 lg:col-span-5 min-h-[190px] flex flex-col justify-between"
         >
-          <div className="max-sm:max-w-[60%] lg:max-w-[48%]">
+          <div className="lg:max-w-[48%]">
             <p className="eyebrow flex items-center gap-2">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-60" />
@@ -128,17 +144,6 @@ const About = () => {
             enter="drop"
             seat={{ top: 62, left: 24, width: 52 }}
             className="top-0 -translate-y-[62%] right-2 xl:right-4 lg:w-[210px] xl:w-[240px] 2xl:w-[270px] 2xl:-translate-y-[56%]"
-          />
-          {/* Phones: smaller, same seat on the top edge (the tile leaves room above it). */}
-          <Presenter
-            screen="mobile"
-            loop={aboutIdle}
-            poster={aboutPoster}
-            width={400}
-            height={584}
-            enter="drop"
-            seat={{ top: 62, left: 24, width: 52 }}
-            className="top-0 right-3 w-[130px] -translate-y-[62%] sm:hidden"
           />
         </Tile>
 

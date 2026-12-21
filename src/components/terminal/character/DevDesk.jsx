@@ -64,7 +64,6 @@ const NEXT = { breakIn: 'breakLoop', breakLoop: 'breakOut', ...(HAS_STRETCH ? { 
 const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 const canAnimate = () =>
   typeof window !== 'undefined' &&
-  window.matchMedia('(min-width: 1024px)').matches &&
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
   !isSafari();
 
@@ -212,7 +211,7 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
   return (
     <div
       aria-hidden
-      className={`pointer-events-none absolute hidden sm:block z-10 sm:w-[220px] lg:w-[230px] xl:w-[310px] 2xl:w-[370px] aspect-square ${className}`}
+      className={`pointer-events-none absolute z-10 w-[178px] sm:w-[220px] lg:w-[230px] xl:w-[310px] 2xl:w-[370px] aspect-square ${className}`}
     >
       <img
         src={poster}

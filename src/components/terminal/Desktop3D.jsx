@@ -31,8 +31,8 @@ import avatar from '../../assets/avatar.webp';
  *   break      a coffee break between Code and Test: the screen locks while he leans back
  *
  * The screen is laid out at a fixed 640×400 and scaled to fit, like a real display, so
- * nothing reflows between breakpoints. Only transforms and opacity animate.
- * Phones get app-switcher style cards instead of a desktop.
+ * nothing reflows between breakpoints (phones get the same desktop, just smaller).
+ * Only transforms and opacity animate.
  */
 
 const W = 640;
@@ -100,18 +100,6 @@ const missionSpots = (opened) => {
   const open = APPS.filter((a) => opened.includes(a.key));
   const spots = LAYOUTS[open.length] ?? LAYOUTS[4];
   return Object.fromEntries(open.map((a, i) => [a.key, spots[i]]));
-};
-
-const useWide = () => {
-  const q = '(min-width: 640px)';
-  const [wide, setWide] = useState(() => typeof window === 'undefined' || window.matchMedia(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = () => setWide(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return wide;
 };
 
 const useFitScale = (ref) => {
@@ -235,7 +223,7 @@ const Switcher = ({ hud, opened }) => (
  * Coffee break: the macOS lock screen. A big clock that ticks over to 12:45, an "On a
  * break" pill with a countdown ring, a notification arriving while he's away, and my
  * avatar at the bottom. Fades in over the dimmed wallpaper; on 'leaving' it lifts and
- * fades out like an unlock. Flex-centred so it fits the desktop and the phone card alike.
+ * fades out like an unlock. Flex-centred.
  * CSS animations only (clock tick, ring), so the pause button freezes it too.
  */
 export const LockScreen = ({ brk, className = '', compact = false }) => {
@@ -392,57 +380,9 @@ const Screen = ({ day, controls }) => {
   );
 };
 
-// Phones: the app switcher. The active app's card in the middle, its neighbours peeking.
-const Recents = ({ day, controls }) => {
-  const active = APPS.findIndex((a) => a.key === day.app);
-  return (
-    <div className="relative h-[330px]" data-paused={controls.paused || undefined} data-mode={day.mode} data-hud={day.hud ?? ''}>
-      {APPS.map(({ key, name }, i) => {
-        const d = i - active;
-        return (
-          <div
-            key={key}
-            className="ws-window absolute inset-x-0 top-0 bottom-0"
-            style={{
-              transform: `translateX(${d * 90}%) scale(${d === 0 ? 1 : 0.86})`,
-              opacity: Math.abs(d) > 1 ? 0 : d === 0 ? 1 : 0.55,
-              zIndex: d === 0 ? 2 : 1,
-            }}
-            aria-hidden={d !== 0 || undefined}
-          >
-            <div className="flex items-center gap-1.5 h-7 px-1 text-[12px] font-medium text-foreground/80">
-              <AppIcon app={key} size={20} /> {name}
-              {d === 0 && (
-                <button
-                  type="button"
-                  onClick={controls.onTogglePause}
-                  aria-label={controls.paused ? 'Play the day' : 'Pause the day'}
-                  aria-pressed={controls.paused}
-                  className="ml-auto grid h-7 w-7 place-items-center rounded-full text-foreground/70 hover:bg-foreground/10"
-                >
-                  {controls.paused ? <Play size={13} fill="currentColor" /> : <Pause size={13} fill="currentColor" />}
-                </button>
-              )}
-            </div>
-            {renderWindow(key, day, { className: 'absolute inset-x-0 top-8 bottom-0' })}
-          </div>
-        );
-      })}
-      {/* Coffee break: the lock screen over the active card, header (and pause) left visible */}
-      <div
-        className={`absolute inset-x-0 top-8 bottom-0 z-[3] overflow-hidden rounded-xl transition-opacity duration-500 ${day.brk.lock ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-        style={{ background: WALLPAPERS[2] }}
-      >
-        <LockScreen brk={day.brk} compact />
-      </div>
-    </div>
-  );
-};
-
 const Desktop3D = () => {
   const reduceMotion = useReducedMotion();
   const tiltRef = useTilt(5);
-  const wide = useWide();
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
@@ -465,7 +405,7 @@ const Desktop3D = () => {
           className="absolute -inset-12 [transform:translateZ(-120px)] bg-[radial-gradient(closest-side,hsl(var(--primary)/0.30),transparent)]"
         />
 
-        {wide ? <Screen day={day} controls={controls} /> : <Recents day={day} controls={controls} />}
+        <Screen day={day} controls={controls} />
       </div>
 
       {/* Outside the tilted scene on purpose: only the desktop reacts to the pointer. */}
@@ -476,7 +416,7 @@ const Desktop3D = () => {
         failed={day.term.lines.some((l) => l.type === 'error')}
         breakCue={day.brk.cue}
         onBreak={day.brk.signal}
-        className="-bottom-6 sm:-right-2 lg:-right-10 xl:-right-24 2xl:-right-36"
+        className="-bottom-[68px] -right-2 sm:-bottom-6 sm:-right-2 lg:-right-10 xl:-right-24 2xl:-right-36"
       />
     </div>
   );
