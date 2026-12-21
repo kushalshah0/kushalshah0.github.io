@@ -10,14 +10,18 @@ export const ThemeProvider = ({ children }) => {
     const root = document.documentElement;
     root.classList.toggle('light', theme === 'light');
     root.classList.toggle('dark', theme === 'dark'); // Optional: keep for consistency if other libs use it, but primary driver is .light
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
   const value = useMemo(
     () => ({
       theme,
       setTheme,
-      toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
+      toggleTheme: () =>
+        setTheme((t) => {
+          const next = t === 'dark' ? 'light' : 'dark';
+          window.localStorage.setItem(THEME_STORAGE_KEY, next);
+          return next;
+        }),
     }),
     [theme]
   );
