@@ -104,8 +104,8 @@ const Contact = () => {
           <span className="absolute bottom-[-30%] left-[38%] h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl dark:bg-emerald-500/10" />
         </div>
 
-        <div className="relative grid gap-10 lg:grid-cols-[1fr_250px_1fr] xl:grid-cols-[1fr_300px_1.05fr] lg:gap-4">
-          <div className="flex flex-col">
+        <div className="relative grid gap-10 lg:grid-cols-[1fr_210px_1.2fr] xl:grid-cols-[1fr_250px_1.3fr] lg:gap-4">
+          <div className="flex flex-col lg:justify-center">
             <span className="glass-pill inline-flex w-fit items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-foreground">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" />
@@ -122,7 +122,7 @@ const Contact = () => {
             </p>
 
 
-            <div className="relative mt-8 lg:mt-auto max-w-md space-y-3">
+            <div className="relative mt-8 lg:mt-10 max-w-md space-y-3">
               {/* Phones: standing on the email card's top edge, presenting the headline. */}
               <Presenter
                 screen="mobile"
@@ -183,7 +183,7 @@ const Contact = () => {
               poster={poster}
               width={360}
               height={714}
-              className="-bottom-8 xl:-bottom-10 left-0 w-full"
+              className="-bottom-7 xl:-bottom-9 left-0 w-full"
             />
           </div>
 
