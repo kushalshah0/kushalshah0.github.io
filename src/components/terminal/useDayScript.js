@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  BASE_CODE, BREAK_CLIP_MS, BREAK_HOLD_MS, MAX_VISIBLE, PAUSE_MS, SAY_MS, STAGES, TERM_SEED, TIMELINE, TOAST_MS,
+  BASE_CODE, BREAK_CLIP_MS, BREAK_HOLD_MS, FACEPALM_HOLD_MS, MAX_VISIBLE, PAUSE_MS, SAY_MS, STAGES, TERM_SEED, TIMELINE, TOAST_MS,
   keyDelay, outputDelay,
 } from './script';
 
@@ -229,7 +229,13 @@ export const useDayScript = ({ active = true, paused = false, reduceMotion = fal
             await typeTerm(ev.text);
           } else {
             await wait(outputDelay(prevType));
+            if (ev.kind === 'error') breakSignal.current = null;
             pushTerm({ text: ev.text, type: ev.kind });
+            // Failed test: hold it on screen until he facepalms, and fix it as his hand
+            // comes down. 'none' (no character) moves straight on.
+            if (ev.kind === 'error' && (await until(['facepalm', 'none'], 12000)) === 'facepalm') {
+              await wait(FACEPALM_HOLD_MS);
+            }
           }
           if (TERM_KINDS.has(ev.kind)) prevType = ev.kind;
           if (ev.app !== 'meet') setSpeaker(null);

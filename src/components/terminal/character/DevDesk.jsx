@@ -14,12 +14,13 @@ import { useTheme } from '../../../context/ThemeContext';
  *   celebrate  fist pump, when the run finishes
  *   shades     takes the sunglasses off the cap and puts them on, then (the same clip
  *              reversed) back on the cap, when you switch to dark mode
- *   facepalm   when the test run fails (`failed`)
+ *   facepalm   when the test run fails (`failed`); reports 'facepalm' through `onBreak`
+ *              when it starts, so the day script holds the failure on screen for it
  *   stretch    arms up, leans back, straight after the fist pump; reports 'rested' through
  *              `onBreak` when he's back at the keys, and the day script starts the next day
- *   break      coffee break, three clips played in a row: break-in (leans back, shades down,
- *              picks up the mug and phone) → break-loop (sips, scrolls) → break-out (back
- *              to typing). Cued by the day script (`breakCue`); reports back through
+ *   break      coffee break, three clips played in a row: break-in (takes the shades off the
+ *              cap, puts them on, picks up the mug and phone) → break-loop (sips, scrolls)
+ *              → break-out (mug down, back to typing, shades back onto the cap). Cued by the day script (`breakCue`); reports back through
  *              `onBreak`: 'started' once break-in reaches the mug (SIGNALS), so the screen
  *              locks as he leans back, 'out' when break-out shows, so it unlocks as he gets
  *              back to work, or 'none' at once when there's no clip to play.
@@ -27,7 +28,8 @@ import { useTheme } from '../../../context/ThemeContext';
  * Every clip starts and ends on the same frame, and the typing loop only matches it at its
  * own start/end. So reactions are queued and cut in exactly when the typing loop ends, and
  * cut back to typing at frame 0 when they end: hard cuts between matching frames, no
- * crossfades, nothing for the eye to catch. A reaction can wait up to one loop (8 s).
+ * crossfades, nothing for the eye to catch. The typing loop is a 4.3 s forward-and-back
+ * of him heads-down at the laptop, so a reaction waits at most that long.
  *
  * Desktop only, loaded when the browser is idle; the reaction clips load after typing plays.
  * Safari can't draw VP9 alpha, so it, tablets and reduced motion get the still.
@@ -55,6 +57,7 @@ const EXTRA_CLIPS = ['facepalm', 'stretch']
   .map((key) => ({ key, src: EXTRA_FILES[`../../../assets/dev-desk/${key}.webm`] }))
   .filter((c) => c.src);
 const HAS_STRETCH = EXTRA_CLIPS.some((c) => c.key === 'stretch');
+const HAS_FACEPALM = EXTRA_CLIPS.some((c) => c.key === 'facepalm');
 // What plays after each clip; anything not listed goes back to typing.
 const NEXT = { breakIn: 'breakLoop', breakLoop: 'breakOut', ...(HAS_STRETCH ? { celebrate: 'stretch' } : {}) };
 
@@ -73,7 +76,7 @@ const ONE_SHOTS = [
   ...(HAS_BREAK ? BREAK_CLIPS : []),
 ];
 // Signal sent to the day script, and how far (s) into the clip.
-const SIGNALS = { breakIn: ['started', 1.6], breakOut: ['out', 0] };
+const SIGNALS = { breakIn: ['started', 5.0], breakOut: ['out', 0], facepalm: ['facepalm', 0] };
 // Clips rendered taller than the 600px square (extra px on top, for when he sits up or
 // raises his arms), drawn that much higher so the rest lines up with the other clips.
 const HEADROOM = { breakIn: 24, breakLoop: 24, breakOut: 24, stretch: 64 };
@@ -116,9 +119,12 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
     if (!(enabled && ready && HAS_STRETCH)) onBreak('none');
   }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Test failed: facepalm (the day script holds the failure on screen until it starts).
   useEffect(() => {
-    if (failed) queue('facepalm');
-  }, [failed]);
+    if (!failed) return;
+    if (enabled && ready && HAS_FACEPALM) queue('facepalm');
+    else onBreak('none');
+  }, [failed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Break cued: queue it, or tell the script straight away there's nothing to play. When the
   // cue ends (break over, or the script gave up waiting), drop it if it never started.
@@ -158,16 +164,22 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
     }
   };
 
+  // A reaction ended: its follow-up, else whatever got queued meanwhile (every clip ends on
+  // the pose the next one starts on), else back to typing.
   const onReactionEnded = (key) => (e) => {
-    const next = NEXT[key];
     e.currentTarget.currentTime = 0;
+    if (key === 'stretch') onBreak('rested');
+    let next = NEXT[key];
+    if (!next && pending.current && refs.current[pending.current]?.readyState >= 2) {
+      next = pending.current;
+      pending.current = null;
+    }
     if (next && refs.current[next]) {
       refs.current[next].currentTime = 0;
       signalled.current = null;
       setClip(next);
     } else {
       setClip('focus');
-      if (key === 'stretch') onBreak('rested');
     }
   };
 

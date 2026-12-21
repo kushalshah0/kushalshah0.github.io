@@ -136,6 +136,8 @@ export const BREAK_HOLD_MS = 3800;
 // With the clips: from his 'started' (1.6 s into break-in, 5.1 s long) through the 4.5 s
 // sip loop to 'out'. Only sets how long the lock screen's ring takes to fill.
 export const BREAK_CLIP_MS = 8000;
+// From the start of his facepalm clip to the palm on his forehead and back down a little.
+export const FACEPALM_HOLD_MS = 4200;
 
 // Human-ish typing: uneven keystrokes, a longer beat after spaces and symbols.
 export const keyDelay = (ch) => 18 + Math.random() * 32 + (/[\s\-/.(]/.test(ch) ? 30 : 0);
