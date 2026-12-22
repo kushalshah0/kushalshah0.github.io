@@ -14,13 +14,12 @@ import { setIntro, zoomIntro, ZOOM_MS } from './intro';
  *             rises
  *   zoom      the desktop zooms out into its place in the hero; the page fades in round it
  *
- * Repeat visits this session, #section links and reduced motion skip the zoom: the lock
- * screen just fades once loaded.
+ * #section links and reduced motion skip the zoom: the lock screen just fades once loaded.
  */
 const MIN_MS = 1200; // from page start, so the lock screen doesn't just flash
 const MAX_MS = 6000; // slow link: stop waiting, the page works without the clip
 const FADE_MS = 650; // lock screen content out + fade (index.html)
-const DOCK_MS = 650; // menu bar + dock settle before the zoom
+const DOCK_MS = 1100; // full-screen desktop: menu bar fills, dock rises, call opens; then the zoom
 // ?boot=hold keeps the lock screen up, for working on its design.
 const HOLD = new URLSearchParams(window.location.search).get('boot') === 'hold';
 
@@ -73,7 +72,6 @@ if (!boot) {
     const zoom = zoomIntro();
     if (zoom) window.scrollTo(0, 0);
     boot.classList.add('unlocking');
-    try { sessionStorage.setItem('intro-seen', '1'); } catch { /* private mode */ }
 
     if (!zoom) {
       html.classList.remove('boot-lock', 'boot-intro');

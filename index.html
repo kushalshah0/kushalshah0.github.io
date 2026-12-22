@@ -26,7 +26,7 @@
 
     <!-- Before first paint: the saved theme (same key as src/context/themeStorage.js), so dark
          mode doesn't flash light, and which opening to play (src/intro.js): the lock screen
-         always covers loading; the zoom into the hero only on the first visit this session,
+         always covers loading; the zoom into the hero on every load,
          without a #section link and with motion allowed. -->
     <script>
       (function () {
@@ -35,9 +35,7 @@
           if (localStorage.getItem('portfolio-pro-theme-choice') === 'dark') html.classList.replace('light', 'dark');
         } catch (e) {}
         html.classList.add('boot-lock');
-        var seen = false;
-        try { seen = sessionStorage.getItem('intro-seen') === '1'; } catch (e) {}
-        if (!seen && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) html.classList.add('boot-intro');
+        if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) html.classList.add('boot-intro');
       })();
     </script>
 
@@ -48,9 +46,10 @@
       #boot { position: fixed; inset: 0; z-index: 100; overflow: hidden; color: #fff; font-family: Poppins, system-ui, sans-serif;
         display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 9vh 24px 7vh;
         transition: opacity .35s ease .3s; }
-      /* Same 640×400 wallpaper as the hero desktop, cover-fitted, so the hand-off matches.
-         Slightly zoomed in while locked; it eases back to 1 on unlock, as macOS does. */
-      #boot .wall { position: absolute; left: 50%; top: 50%; width: max(100vw, 160vh); height: max(100vh, 62.5vw); transform: translate(-50%, -50%) scale(1.07);
+      /* Same wallpaper as the hero desktop, which takes the viewport's shape during the intro,
+         so the hand-off matches. Slightly zoomed in while locked; it eases back to 1 on unlock,
+         as macOS does. */
+      #boot .wall { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%) scale(1.07);
         background: linear-gradient(140deg, #fde4cf 0%, #cfe3ff 55%, #a9c8ff 100%); z-index: -2; transition: transform .65s cubic-bezier(.22, 1, .36, 1); }
       #boot.unlocking .wall { transform: translate(-50%, -50%); }
       .dark #boot .wall::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .315); }

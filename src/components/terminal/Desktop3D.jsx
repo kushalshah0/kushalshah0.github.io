@@ -298,12 +298,15 @@ export const LockScreen = ({ brk, className = '', compact = false }) => {
   );
 };
 
-const Screen = ({ day, controls, introLocked }) => {
+const ZOOM_EASE = 'cubic-bezier(0.7, 0, 0.2, 1)';
+
+const Screen = ({ day, controls, introLocked, canvasH = H, morph = false }) => {
   const fitRef = useRef(null);
   const scale = useFitScale(fitRef);
   const mission = day.mode === 'mission';
   const time = day.finished ? DONE_TIME : STAGES[day.stage].time;
   const locked = day.brk.lock !== null || introLocked;
+  const winScale = Math.min(1, (canvasH - (H - RECT.top - RECT.height) - RECT.top) / RECT.height);
 
   // Front-to-back order for the normal desktop: the current app, then most recent.
   const [order, setOrder] = useState(['meet', 'code', 'term', 'web']);
@@ -330,8 +333,8 @@ const Screen = ({ day, controls, introLocked }) => {
     <div className="relative [transform:translateZ(0)]" data-paused={controls.paused || undefined} data-mode={day.mode} data-hud={day.hud ?? ''}>
       {/* Light bezel: a hairline gradient rim, like aluminium catching the light */}
       <div className="rounded-[14px] p-[3px] bg-gradient-to-b from-white via-white/70 to-white/40 dark:from-white/30 dark:via-white/10 dark:to-white/5 ring-1 ring-black/[0.06] dark:ring-white/10 shadow-[0_1px_0_rgb(255_255_255/0.8)_inset,0_2px_4px_hsl(var(--shadow)),0_40px_80px_-30px_hsl(var(--shadow))]">
-        <div ref={fitRef} className="relative overflow-hidden rounded-[11px]" style={{ height: H * scale }}>
-          <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }}>
+        <div ref={fitRef} className="relative overflow-hidden rounded-[11px]" style={{ height: canvasH * scale, transition: morph ? `height ${ZOOM_MS}ms ${ZOOM_EASE}` : undefined }}>
+          <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: canvasH, transform: `scale(${scale})`, transition: morph ? `height ${ZOOM_MS}ms ${ZOOM_EASE}` : undefined }}>
             {/* Wallpaper, one layer per step so the light changes through the day */}
             {WALLPAPERS.map((bg, i) => (
               <div
@@ -345,13 +348,25 @@ const Screen = ({ day, controls, introLocked }) => {
             <MenuBar app={day.app} time={time} locked={locked} {...controls} />
             <LockScreen brk={day.brk} />
 
-            {APPS.map(({ key }) =>
-              renderWindow(key, day, {
-                style: styleFor(key),
-                className: `ws-window ${mission && key === day.app ? 'outline outline-[6px] outline-primary/80 outline-offset-4' : ''}`,
-                'aria-hidden': key !== day.app || undefined,
-              }),
-            )}
+            {/* Windows; on a shorter full-screen desktop (the intro on a wide screen) they're
+                scaled down from the top to keep clear of the dock. */}
+            <div
+              className="absolute inset-x-0 top-0"
+              style={{
+                height: H,
+                transformOrigin: `50% ${RECT.top}px`,
+                transform: winScale < 1 ? `scale(${winScale})` : undefined,
+                transition: morph ? `transform ${ZOOM_MS}ms ${ZOOM_EASE}` : undefined,
+              }}
+            >
+              {APPS.map(({ key }) =>
+                renderWindow(key, day, {
+                  style: styleFor(key),
+                  className: `ws-window ${mission && key === day.app ? 'outline outline-[6px] outline-primary/80 outline-offset-4' : ''}`,
+                  'aria-hidden': key !== day.app || undefined,
+                }),
+              )}
+            </div>
 
             {/* Mission Control labels */}
             {APPS.map(({ key, name }) => (
@@ -382,13 +397,25 @@ const Screen = ({ day, controls, introLocked }) => {
 };
 
 /*
- * The opening (src/intro.js): while the lock screen is up, the screen is scaled to cover the
- * viewport, so when the lock screen fades it's this very desktop, full-screen. On 'zoom' it
- * eases back into place. The screen keeps its locked look (no windows, dock down) until
- * 'unlock'.
+ * The opening (src/intro.js): while the lock screen is up, the screen takes the viewport's
+ * shape (taller or shorter than 640×400, menu bar on top, dock at the bottom) and is scaled
+ * to fill it, so when the lock screen fades it's this very desktop, full-screen, with
+ * nothing cropped. On 'zoom' it shrinks back into place and reshapes to 640×400 as it goes.
+ * The screen keeps its locked look (no windows, dock down) until 'unlock'.
  */
+const viewportH = () => Math.round(Math.min(Math.max((W * window.innerHeight) / window.innerWidth, 300), 1600));
+
 const useIntroZoom = (ref, intro) => {
   const [zoom] = useState(zoomIntro);
+  const full = zoom && (intro === 'lock' || intro === 'unlock');
+  const [fullH, setFullH] = useState(viewportH);
+  useEffect(() => {
+    if (!full) return undefined;
+    const onResize = () => setFullH(viewportH());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [full]);
+
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !zoom) return undefined;
@@ -398,7 +425,7 @@ const useIntroZoom = (ref, intro) => {
       return undefined;
     }
     if (intro === 'zoom') {
-      el.style.transition = `transform ${ZOOM_MS}ms cubic-bezier(0.7, 0, 0.2, 1)`;
+      el.style.transition = `transform ${ZOOM_MS}ms ${ZOOM_EASE}`;
       el.style.transform = 'none';
       return undefined;
     }
@@ -413,16 +440,16 @@ const useIntroZoom = (ref, intro) => {
     };
     cover();
     document.fonts.ready.then(cover); // the hero text reflows when Poppins arrives
-    window.addEventListener('resize', cover);
-    return () => window.removeEventListener('resize', cover);
-  }, [ref, zoom, intro]);
+  }, [ref, zoom, intro, fullH]);
+
+  return { canvasH: full ? fullH : H, morph: zoom && intro === 'zoom' };
 };
 
 const Desktop3D = () => {
   const reduceMotion = useReducedMotion();
   const intro = useIntro();
   const zoomRef = useRef(null);
-  useIntroZoom(zoomRef, intro);
+  const { canvasH, morph } = useIntroZoom(zoomRef, intro);
   const tiltRef = useTilt(5);
   const [visible, setVisible] = useState(true);
 
@@ -448,7 +475,7 @@ const Desktop3D = () => {
         />
 
         <div ref={zoomRef} className="relative z-10 origin-center will-change-transform">
-          <Screen day={day} controls={controls} introLocked={intro === 'lock'} />
+          <Screen day={day} controls={controls} introLocked={intro === 'lock'} canvasH={canvasH} morph={morph} />
         </div>
       </div>
 
