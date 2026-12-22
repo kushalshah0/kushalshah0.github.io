@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import poster from '../../../assets/dev-desk/poster.webp';
-import focusWebm from '../../../assets/dev-desk/focus.webm';
-import thinkWebm from '../../../assets/dev-desk/think.webm';
-import celebrateWebm from '../../../assets/dev-desk/celebrate.webm';
-import shadesWebm from '../../../assets/dev-desk/shades.webm';
 import { useTheme } from '../../../context/ThemeContext';
+import {
+  focusWebm, ONE_SHOTS, HAS_BREAK, HAS_STRETCH, canAnimate, cachedSrc, onCached, preloadDesk,
+} from './deskClips';
 
 /*
  * Me at my desk, cut out (VP9 + alpha, floor shadows baked in), in front of the terminal.
@@ -31,49 +30,19 @@ import { useTheme } from '../../../context/ThemeContext';
  * crossfades, nothing for the eye to catch. The typing loop is a 4.3 s forward-and-back
  * of him heads-down at the laptop, so a reaction waits at most that long.
  *
- * Desktop only, loaded when the browser is idle; the reaction clips load after typing plays.
+ * Clips come from deskClips.js: the boot loader downloads the typing loop, the reactions
+ * follow in the background, and a reaction only plays once its whole file is here.
  * Safari can't draw VP9 alpha, so it, tablets and reduced motion get the still.
  */
 const REVIEW_STAGE = 4;
 const PRIORITY = { stretch: 1, think: 2, facepalm: 3, celebrate: 4, shades: 5, breakIn: 6 };
-
-// Break clips are picked up when the files exist (assets/dev-desk/break-*.webm); until
-// then the break runs screen-only.
-const BREAK_FILES = import.meta.glob('../../../assets/dev-desk/break-{in,loop,out}.webm', {
-  eager: true, query: '?url', import: 'default',
-});
-const breakSrc = (part) => BREAK_FILES[`../../../assets/dev-desk/break-${part}.webm`];
-const BREAK_CLIPS = [
-  { key: 'breakIn', src: breakSrc('in') },
-  { key: 'breakLoop', src: breakSrc('loop') },
-  { key: 'breakOut', src: breakSrc('out') },
-];
-const HAS_BREAK = BREAK_CLIPS.every((c) => c.src);
-// Optional one-shots, also picked up when their files exist.
-const EXTRA_FILES = import.meta.glob('../../../assets/dev-desk/{facepalm,stretch}.webm', {
-  eager: true, query: '?url', import: 'default',
-});
-const EXTRA_CLIPS = ['facepalm', 'stretch']
-  .map((key) => ({ key, src: EXTRA_FILES[`../../../assets/dev-desk/${key}.webm`] }))
-  .filter((c) => c.src);
-const HAS_STRETCH = EXTRA_CLIPS.some((c) => c.key === 'stretch');
-const HAS_FACEPALM = EXTRA_CLIPS.some((c) => c.key === 'facepalm');
 // What plays after each clip; anything not listed goes back to typing.
 const NEXT = { breakIn: 'breakLoop', breakLoop: 'breakOut', ...(HAS_STRETCH ? { celebrate: 'stretch' } : {}) };
+const SRC = Object.fromEntries(ONE_SHOTS.map((c) => [c.key, c.src]));
+// Downloaded in full (the break needs all three parts).
+const has = (key) => !!(SRC[key] && cachedSrc(SRC[key]));
+const cached = (key) => (key === 'breakIn' ? HAS_BREAK && ['breakIn', 'breakLoop', 'breakOut'].every(has) : has(key));
 
-const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-const canAnimate = () =>
-  typeof window !== 'undefined' &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-  !isSafari();
-
-const ONE_SHOTS = [
-  { key: 'think', src: thinkWebm },
-  { key: 'celebrate', src: celebrateWebm },
-  { key: 'shades', src: shadesWebm },
-  ...EXTRA_CLIPS,
-  ...(HAS_BREAK ? BREAK_CLIPS : []),
-];
 // Signal sent to the day script, and how far (s) into the clip.
 const SIGNALS = { breakIn: ['started', 5.0], breakOut: ['out', 0], facepalm: ['facepalm', 0] };
 // Clips rendered taller than the 600px square (extra px on top, for when he sits up or
@@ -93,6 +62,14 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
   const pending = useRef(null); // reaction waiting for the typing loop to end
   const signalled = useRef(null); // clip whose signal went out this play
   const refs = useRef({});
+  const focusSrc = useRef(null); // fixed once the video mounts, so a late download can't reload it
+  const [, clipArrived] = useReducer((n) => n + 1, 0);
+
+  // Normally already started by the boot loader; this covers anything that skipped it.
+  useEffect(() => {
+    preloadDesk();
+    return onCached(clipArrived);
+  }, []);
 
   useEffect(() => {
     if (!canAnimate()) return undefined;
@@ -102,7 +79,9 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
     return () => cancelIdle(handle);
   }, []);
 
+  // Only clips downloaded in full; anything else is skipped and he keeps typing.
   const queue = (key) => {
+    if (!cached(key)) return;
     if (!pending.current || PRIORITY[key] > PRIORITY[pending.current]) pending.current = key;
   };
 
@@ -115,13 +94,13 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
   useEffect(() => {
     if (!finished) return;
     if (enabled && ready) queue('celebrate');
-    if (!(enabled && ready && HAS_STRETCH)) onBreak('none');
+    if (!(enabled && ready && cached('celebrate') && cached('stretch'))) onBreak('none');
   }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Test failed: facepalm (the day script holds the failure on screen until it starts).
   useEffect(() => {
     if (!failed) return;
-    if (enabled && ready && HAS_FACEPALM) queue('facepalm');
+    if (enabled && ready && cached('facepalm')) queue('facepalm');
     else onBreak('none');
   }, [failed]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -129,7 +108,7 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
   // cue ends (break over, or the script gave up waiting), drop it if it never started.
   useEffect(() => {
     if (breakCue) {
-      if (enabled && ready && HAS_BREAK) queue('breakIn');
+      if (enabled && ready && cached('breakIn')) queue('breakIn');
       else onBreak('none');
     } else if (pending.current === 'breakIn') {
       pending.current = null;
@@ -211,6 +190,7 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
   return (
     <div
       aria-hidden
+      data-intro-fade
       className={`pointer-events-none absolute z-10 w-[178px] sm:w-[220px] lg:w-[230px] xl:w-[310px] 2xl:w-[370px] aspect-square ${className}`}
     >
       <img
@@ -224,7 +204,7 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
       {enabled && (
         <video
           ref={(el) => { refs.current.focus = el; }}
-          src={focusWebm}
+          src={(focusSrc.current ??= cachedSrc(focusWebm) ?? focusWebm)}
           muted
           playsInline
           preload="auto"
@@ -234,11 +214,11 @@ const DevDesk = ({ active, stage, finished, failed = false, breakCue = false, on
         />
       )}
       {ready &&
-        ONE_SHOTS.map(({ key, src }) => (
+        ONE_SHOTS.filter(({ src }) => cachedSrc(src)).map(({ key, src }) => (
           <video
             key={key}
             ref={(el) => { refs.current[key] = el; }}
-            src={src}
+            src={cachedSrc(src)}
             muted
             playsInline
             preload="auto"

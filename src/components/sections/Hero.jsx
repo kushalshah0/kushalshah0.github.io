@@ -32,7 +32,7 @@ const Hero = () => {
 
         </Reveal>
 
-        <Reveal delay={150} className="max-lg:order-first max-lg:mb-11 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+        <Reveal delay={150} className="intro-keep max-lg:order-first max-lg:mb-11 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <Desktop3D />
         </Reveal>
 

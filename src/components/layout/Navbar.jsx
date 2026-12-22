@@ -42,7 +42,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="fixed top-0 inset-x-0 z-50 px-4 pt-4">
+      <nav data-intro-fade className="fixed top-0 inset-x-0 z-50 px-4 pt-4">
         <div
           className={`glass-pill max-w-4xl mx-auto flex items-center justify-between gap-4 pl-5 sm:pl-6 pr-2 py-2 transition-[box-shadow,transform] duration-300 ${
             isScrolled ? '' : 'md:scale-[1.01]'

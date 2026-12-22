@@ -210,6 +210,33 @@
     opacity: 1;
     transform: none;
   }
+  /* The opening (src/intro.js, classes on <html> from index.html / src/boot.js): the page
+     waits behind the lock screen and fades in as the desktop zooms into place. */
+  .boot-lock .reveal.is-in,
+  .boot-zoom .reveal.is-in {
+    opacity: 0;
+    transform: perspective(1200px) translateY(28px) rotateX(9deg);
+  }
+  .boot-intro .reveal.intro-keep {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  [data-intro-fade] {
+    transition: opacity 0.7s ease;
+  }
+  .boot-lock [data-intro-fade],
+  .boot-zoom [data-intro-fade] {
+    opacity: 0;
+  }
+  /* Flat while full-screen; the hero angle eases back in as it lands. */
+  .boot-intro.boot-lock .scene-3d,
+  .boot-zoom .scene-3d {
+    --bx: 0deg;
+    --by: 0deg;
+    --rx: 0deg;
+    --ry: 0deg;
+  }
 
   /* Pointer tilt: .tilt-host receives --rx/--ry from useTilt, .tilt child rotates. */
   .tilt-host {

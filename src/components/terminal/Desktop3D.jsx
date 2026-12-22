@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Command, Wifi, BatteryFull, Pause, Play, Coffee } from 'lucide-react';
 import teamsIcon from '../../assets/app-icons/teams.svg';
@@ -15,6 +15,7 @@ import TerminalWindow from './TerminalWindow';
 import BrowserWindow from './BrowserWindow';
 import DevDesk from './character/DevDesk';
 import avatar from '../../assets/avatar.webp';
+import { useIntro, zoomIntro, ZOOM_MS } from '../../intro';
 
 /*
  * My desktop on a light-framed screen, with me at the desk in front of it. useDayScript plays
@@ -297,12 +298,12 @@ export const LockScreen = ({ brk, className = '', compact = false }) => {
   );
 };
 
-const Screen = ({ day, controls }) => {
+const Screen = ({ day, controls, introLocked }) => {
   const fitRef = useRef(null);
   const scale = useFitScale(fitRef);
   const mission = day.mode === 'mission';
   const time = day.finished ? DONE_TIME : STAGES[day.stage].time;
-  const locked = day.brk.lock !== null;
+  const locked = day.brk.lock !== null || introLocked;
 
   // Front-to-back order for the normal desktop: the current app, then most recent.
   const [order, setOrder] = useState(['meet', 'code', 'term', 'web']);
@@ -380,8 +381,48 @@ const Screen = ({ day, controls }) => {
   );
 };
 
+/*
+ * The opening (src/intro.js): while the lock screen is up, the screen is scaled to cover the
+ * viewport, so when the lock screen fades it's this very desktop, full-screen. On 'zoom' it
+ * eases back into place. The screen keeps its locked look (no windows, dock down) until
+ * 'unlock'.
+ */
+const useIntroZoom = (ref, intro) => {
+  const [zoom] = useState(zoomIntro);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !zoom) return undefined;
+    if (intro === 'done') {
+      el.style.transform = '';
+      el.style.transition = '';
+      return undefined;
+    }
+    if (intro === 'zoom') {
+      el.style.transition = `transform ${ZOOM_MS}ms cubic-bezier(0.7, 0, 0.2, 1)`;
+      el.style.transform = 'none';
+      return undefined;
+    }
+    const cover = () => {
+      el.style.transition = 'none';
+      el.style.transform = 'none';
+      const r = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const s = Math.max(vw / r.width, vh / r.height);
+      el.style.transform = `translate(${vw / 2 - (r.left + r.width / 2)}px, ${vh / 2 - (r.top + r.height / 2)}px) scale(${s})`;
+    };
+    cover();
+    document.fonts.ready.then(cover); // the hero text reflows when Poppins arrives
+    window.addEventListener('resize', cover);
+    return () => window.removeEventListener('resize', cover);
+  }, [ref, zoom, intro]);
+};
+
 const Desktop3D = () => {
   const reduceMotion = useReducedMotion();
+  const intro = useIntro();
+  const zoomRef = useRef(null);
+  useIntroZoom(zoomRef, intro);
   const tiltRef = useTilt(5);
   const [visible, setVisible] = useState(true);
 
@@ -394,7 +435,7 @@ const Desktop3D = () => {
   }, [tiltRef]);
 
   const [userPaused, setUserPaused] = useState(false);
-  const day = useDayScript({ active: visible, paused: userPaused, reduceMotion });
+  const day = useDayScript({ active: visible && intro === 'done', paused: userPaused, reduceMotion });
   const controls = { paused: userPaused, onTogglePause: () => setUserPaused((p) => !p) };
 
   return (
@@ -402,15 +443,18 @@ const Desktop3D = () => {
       <div className="scene-3d relative flex flex-col">
         <div
           aria-hidden
+          data-intro-fade
           className="absolute -inset-12 [transform:translateZ(-120px)] bg-[radial-gradient(closest-side,hsl(var(--primary)/0.30),transparent)]"
         />
 
-        <Screen day={day} controls={controls} />
+        <div ref={zoomRef} className="relative z-10 origin-center will-change-transform">
+          <Screen day={day} controls={controls} introLocked={intro === 'lock'} />
+        </div>
       </div>
 
       {/* Outside the tilted scene on purpose: only the desktop reacts to the pointer. */}
       <DevDesk
-        active={visible && !userPaused}
+        active={visible && !userPaused && intro === 'done'}
         stage={day.stage}
         finished={day.finished}
         failed={day.term.lines.some((l) => l.type === 'error')}
