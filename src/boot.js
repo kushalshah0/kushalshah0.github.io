@@ -1,5 +1,7 @@
 import { canAnimate, preloadDesk } from './components/terminal/character/deskClips';
 import { setIntro, zoomIntro, ZOOM_MS } from './intro';
+import aboutIdle from './assets/presenter/about-idle.webm';
+import skillsIdle from './assets/presenter/skills-idle.webm';
 
 /*
  * Drives the lock screen in index.html and the opening (phases in src/intro.js):
@@ -57,7 +59,7 @@ if (!boot) {
   const desk = byId.desk
     ? preloadDesk((loaded, total) => {
         if (total) advance('desk', Math.min(loaded / total, 0.99));
-      }).then(() => advance('desk', 1))
+      }, [aboutIdle, skillsIdle]).then(() => advance('desk', 1))
     : Promise.resolve();
 
   const wait = (ms) => later(Math.max(0, ms - performance.now()));

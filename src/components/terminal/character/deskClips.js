@@ -75,15 +75,23 @@ const download = async (src, onBytes) => {
   subs.forEach((fn) => fn());
 };
 
-// Resolves when the typing loop is here (the loader waits on that); the reactions follow.
+// Into the HTTP cache only (no blob), for clips other sections play from the network.
+const warm = async (src) => {
+  const res = await fetch(src, { priority: 'low' });
+  await res.arrayBuffer();
+};
+
+// Resolves when the typing loop is here (the loader waits on that); the reactions follow,
+// then `later` (the section presenters), so they're cached before anyone scrolls to them.
 // A failed clip is skipped: DevDesk plays from the network or keeps typing instead.
 let started;
-export const preloadDesk = (onBytes) => {
+export const preloadDesk = (onBytes, later = []) => {
   if (!canAnimate()) return Promise.resolve();
   if (started) return started;
   started = download(focusWebm, onBytes).catch(() => {});
   started.then(async () => {
     for (const { src } of ONE_SHOTS) await download(src).catch(() => {});
+    for (const src of later) await warm(src).catch(() => {});
   });
   return started;
 };
