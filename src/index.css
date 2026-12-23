@@ -353,12 +353,6 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tab-in { animation: none; }
-    .reveal { opacity: 1; transform: none; transition: none; }
-    .tilt, .scene-3d, .ws-window { transition: none; }
-  }
 }
 
 /* Hero pause button: freeze every CSS animation on the desktop screen (speaking bars,

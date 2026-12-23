@@ -130,7 +130,7 @@ export const MAX_VISIBLE = 9;
 export const PAUSE_MS = 3600;
 export const SAY_MS = 2100;
 export const TOAST_MS = 3200;
-// Break with no character clip to follow (phones, tablets, Safari, reduced motion, or the
+// Break with no character clip to follow (phones, tablets, Safari, or the
 // clips not loaded): how long the lock screen stays up.
 export const BREAK_HOLD_MS = 3800;
 // With the clips: from his 'started' (1.6 s into break-in, 5.1 s long) through the 4.5 s

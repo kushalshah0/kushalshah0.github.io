@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 // Writes pointer position to CSS vars (--rx/--ry tilt, --gx/--gy glare) on the host element.
-// No React state, so no re-renders; CSS does the transform. Skipped on touch and reduced motion.
+// No React state, so no re-renders; CSS does the transform. Skipped on touch.
 export const useTilt = (maxDeg = 6) => {
   const ref = useRef(null);
 
@@ -9,8 +9,7 @@ export const useTilt = (maxDeg = 6) => {
     const el = ref.current;
     if (
       !el ||
-      !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches
     ) return;
 
     let frame = 0;

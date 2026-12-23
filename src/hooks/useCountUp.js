@@ -11,10 +11,6 @@ export const useCountUp = (value, start, duration = 1100) => {
 
   useEffect(() => {
     if (!start) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setN(value);
-      return undefined;
-    }
     let raf = 0;
     const t0 = performance.now();
     const step = (t) => {

@@ -10,12 +10,12 @@ import { useEffect, useRef, useState } from 'react';
  * Clips load only when the section is about to scroll in, and pause when it scrolls out.
  * `screen`: 'desktop' shows from lg up; 'mobile' shows below lg, for a second, smaller
  * placement on phones. The hidden one never intersects, so it never loads its clip.
- * Safari (no VP9 alpha, so every iPhone browser) and reduced motion get the still.
+ * Safari (no VP9 alpha, so every iPhone browser) gets the still. Reduced motion still plays
+ * the clips, on purpose: the character is the point of the site.
  */
 const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 const canAnimate = (screen) =>
   window.matchMedia(screen === 'mobile' ? '(max-width: 1023px)' : '(min-width: 1024px)').matches &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
   !isSafari();
 
 // `seat` (optional, % of the clip box): a soft contact shadow where the figure meets the page,

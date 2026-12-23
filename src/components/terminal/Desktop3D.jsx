@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Command, Wifi, BatteryFull, Pause, Play, Coffee } from 'lucide-react';
 import teamsIcon from '../../assets/app-icons/teams.svg';
 import trashIcon from '../../assets/app-icons/trash.svg';
@@ -446,7 +446,6 @@ const useIntroZoom = (ref, intro) => {
 };
 
 const Desktop3D = () => {
-  const reduceMotion = useReducedMotion();
   const intro = useIntro();
   const zoomRef = useRef(null);
   const { canvasH, morph } = useIntroZoom(zoomRef, intro);
@@ -462,7 +461,8 @@ const Desktop3D = () => {
   }, [tiltRef]);
 
   const [userPaused, setUserPaused] = useState(false);
-  const day = useDayScript({ active: visible && intro === 'done', paused: userPaused, reduceMotion });
+  // The day always plays, reduced motion too (on purpose, like the character clips).
+  const day = useDayScript({ active: visible && intro === 'done', paused: userPaused });
   const controls = { paused: userPaused, onTogglePause: () => setUserPaused((p) => !p) };
 
   return (

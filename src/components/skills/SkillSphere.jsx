@@ -7,7 +7,7 @@ import { SkillIcon } from './skillIcons';
  *   applied to every point, and each chip gets a 2D translate + scale + opacity from its depth.
  * - Two faint rings take the same rotation as a CSS matrix3d, so the sphere reads as 3D.
  * - The pointer steers the spin; dragging throws it, with inertia. Pauses off-screen and in
- *   background tabs; reduced motion gets a single still frame.
+ *   background tabs.
  * `highlight` (a group name or null) dims every chip outside that group and turns the globe
  * until that group's centre faces the viewer (auto-spin stops while a group is in focus).
  */
@@ -71,7 +71,6 @@ const SkillSphere = ({ items, highlight = null, className = '' }) => {
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return undefined;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Same evenly spaced points, handed out by longitude: items arrive grouped, so each group
     // becomes one wedge of the globe that can be turned to face the viewer as a whole.
     const pts = fibonacci(items.length).sort((a, b) => Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0]));
@@ -152,7 +151,7 @@ const SkillSphere = ({ items, highlight = null, className = '' }) => {
     const run = (on) => {
       cancelAnimationFrame(raf);
       last = 0;
-      if (on && !reduce) raf = requestAnimationFrame(tick);
+      if (on) raf = requestAnimationFrame(tick);
     };
     const sync = () => run(onScreen && document.visibilityState === 'visible');
 
@@ -176,7 +175,6 @@ const SkillSphere = ({ items, highlight = null, className = '' }) => {
     const release = () => { target.x = AUTO.x; target.y = AUTO.y; };
 
     const down = (e) => {
-      if (reduce) return;
       dragging = { x: e.clientX, y: e.clientY, t: performance.now() };
       wrap.setPointerCapture(e.pointerId);
     };

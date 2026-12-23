@@ -77,7 +77,7 @@ const Contact = () => {
       const data = await res.json();
       if (data.success) {
         const icon = planeRef.current;
-        if (icon && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (icon) {
           setFlight(icon.getBoundingClientRect());
         }
         setStatus({ type: 'success', message: "Sent. I'll get back to you within a day." });
@@ -108,7 +108,7 @@ const Contact = () => {
           <div className="flex flex-col lg:justify-center">
             <span className="glass-pill inline-flex w-fit items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-foreground">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
               </span>
               Open to roles &amp; freelance work

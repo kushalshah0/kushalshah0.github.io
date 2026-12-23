@@ -43,10 +43,10 @@ export const ONE_SHOTS = [
 ];
 
 const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-// Safari can't draw VP9 alpha, so it and reduced motion get the still.
+// Safari can't draw VP9 alpha, so it gets the still. Reduced motion still plays the clips,
+// on purpose: the character is the point of the site.
 export const canAnimate = () =>
   typeof window !== 'undefined' &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
   !isSafari();
 
 const blobs = new Map(); // clip src -> blob URL

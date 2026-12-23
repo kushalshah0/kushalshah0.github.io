@@ -12,7 +12,7 @@ import Contact from './components/sections/Contact';
 function App() {
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <div className="min-h-screen relative overflow-x-clip selection:bg-primary/25">
 
         <Ambient />

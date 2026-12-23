@@ -76,10 +76,6 @@
       #boot.unlocking .user { opacity: 0; transform: translateY(14px) scale(.96); }
       #boot.unlocking { opacity: 0; }
       @keyframes boot-breathe { 50% { opacity: .45; } }
-      @media (prefers-reduced-motion: reduce) {
-        #boot *:not(.wall) { animation: none !important; transform: none !important; }
-        #boot .wall, #boot.unlocking .wall { transition: none; transform: translate(-50%, -50%); }
-      }
     </style>
   </head>
   <body class="antialiased">

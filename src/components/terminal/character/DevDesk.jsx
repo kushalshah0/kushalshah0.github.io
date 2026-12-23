@@ -32,7 +32,7 @@ import {
  *
  * Clips come from deskClips.js: the boot loader downloads the typing loop, the reactions
  * follow in the background, and a reaction only plays once its whole file is here.
- * Safari can't draw VP9 alpha, so it, tablets and reduced motion get the still.
+ * Safari can't draw VP9 alpha, so it and tablets get the still.
  */
 const REVIEW_STAGE = 4;
 const PRIORITY = { stretch: 1, think: 2, facepalm: 3, celebrate: 4, shades: 5, breakIn: 6 };

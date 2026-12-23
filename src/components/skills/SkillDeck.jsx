@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { SkillIcon } from './skillIcons';
 
@@ -64,7 +64,7 @@ const DeckCard = ({ card, index, hovered, hidden, onHover, onOpen, cardRef }) =>
   </button>
 );
 
-const Detail = ({ card, onClose, from, reduce }) => {
+const Detail = ({ card, onClose, from }) => {
   const closeRef = useRef(null);
   useEffect(() => {
     closeRef.current?.focus();
@@ -76,7 +76,7 @@ const Detail = ({ card, onClose, from, reduce }) => {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const width = Math.min(OPEN_W, vw - 32);
   // Start pose: on top of the deck card, in the deck's tilt, at its size.
-  const start = from && !reduce
+  const start = from
     ? { x: from.x, y: from.y, ...TILT, scale: CARD_W / width, opacity: 1 }
     : { opacity: 0, scale: 0.96 };
 
@@ -87,7 +87,7 @@ const Detail = ({ card, onClose, from, reduce }) => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: reduce ? 0 : 0.3 }}
+        transition={{ duration: 0.3 }}
         onClick={onClose}
       />
       <motion.div
@@ -98,8 +98,8 @@ const Detail = ({ card, onClose, from, reduce }) => {
         style={{ width, transformPerspective: 1200 }}
         initial={start}
         animate={{ x: 0, y: 0, rotateX: 0, rotateY: 0, scale: 1, opacity: 1 }}
-        exit={{ ...start, transition: reduce ? { duration: 0 } : { duration: 0.42, ease: [0.4, 0, 0.2, 1] } }}
-        transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 170, damping: 22, mass: 0.9 }}
+        exit={{ ...start, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } }}
+        transition={{ type: 'spring', stiffness: 170, damping: 22, mass: 0.9 }}
       >
         <div className="flex items-center gap-2.5">
           <span className={`h-2.5 w-2.5 rounded-full ${card.dot}`} />
@@ -143,7 +143,6 @@ const Detail = ({ card, onClose, from, reduce }) => {
 };
 
 const SkillDeck = ({ cards, onFocusGroup }) => {
-  const reduce = useReducedMotion();
   const [hovered, setHovered] = useState(null);
   const [open, setOpen] = useState(null);
   const [out, setOut] = useState(null); // card hidden in the deck while open or flying back
@@ -194,7 +193,7 @@ const SkillDeck = ({ cards, onFocusGroup }) => {
 
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence onExitComplete={() => { refs.current[out]?.focus({ preventScroll: true }); setOut(null); }}>
-          {card && <Detail key={card.key} card={card} onClose={close} from={from} reduce={reduce} />}
+          {card && <Detail key={card.key} card={card} onClose={close} from={from} />}
         </AnimatePresence>,
         document.body,
       )}
