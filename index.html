@@ -17,10 +17,18 @@
     <meta property="og:title" content="Kushal Shah - Full Stack Developer" />
     <meta property="og:description" content="Full Stack Developer building scalable web applications and high-performance systems" />
     
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Fonts: served from the site (latin subsets from Google Fonts, public/fonts), so no
+         third-party CSS hop before text can render. The two weights the lock screen uses are
+         preloaded; the lock screen text waits for them (below), so it never swaps fonts. -->
+    <link rel="preload" href="/fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/poppins-500.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+      @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 300; font-display: swap; src: url(/fonts/poppins-300.woff2) format('woff2'); }
+      @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/poppins-400.woff2) format('woff2'); }
+      @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/poppins-500.woff2) format('woff2'); }
+      @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/poppins-600.woff2) format('woff2'); }
+      @font-face { font-family: 'Geist Mono'; font-style: normal; font-weight: 400 500; font-display: swap; src: url(/fonts/geist-mono.woff2) format('woff2'); }
+    </style>
     
     <title>Kushal Shah - Full Stack Developer</title>
 
@@ -41,6 +49,17 @@
         var deepLink = location.hash && location.hash !== '#home' && !(nav && nav.type !== 'navigate');
         // Reduced motion still gets it: it's one short zoom the visitor starts with their click.
         if (!deepLink) html.classList.add('boot-intro');
+        // Lock screen text stays hidden until Poppins is here (or 2.5 s passes on a very slow link),
+        // then fades in, so the big clock never jumps from the fallback font.
+        var shown = false;
+        var show = function () { if (!shown) { shown = true; html.classList.add('boot-fonts'); } };
+        // FontFace.load() resolves when the (preloaded) file is here; document.fonts.load()
+        // would also wait for the page's stylesheet, holding the text back for no reason.
+        if (window.FontFace) {
+          var face = function (w) { return new FontFace('Poppins', 'url(/fonts/poppins-' + w + '.woff2)', { weight: w }).load(); };
+          Promise.all([face('600'), face('500')]).then(show, show);
+          setTimeout(show, 2500);
+        } else show();
       })();
     </script>
 
@@ -72,6 +91,8 @@
       #boot .name { font-weight: 500; font-size: 15px; }
       #boot .hint { margin-top: 6px; font-size: 12.5px; opacity: .78; min-height: 1.5em; transition: opacity .3s ease; }
       #boot.ready .hint { animation: boot-breathe 2.4s ease-in-out infinite; }
+      #boot .day, #boot .time, #boot .name { transition: opacity .3s ease; }
+      html:not(.boot-fonts) #boot :is(.day, .time, .name, .hint) { opacity: 0; }
       #boot.unlocking .clock { opacity: 0; transform: translateY(-28px); }
       #boot.unlocking .user { opacity: 0; transform: translateY(14px) scale(.96); }
       #boot.unlocking { opacity: 0; }
