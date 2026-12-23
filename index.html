@@ -35,7 +35,11 @@
           if (localStorage.getItem('portfolio-pro-theme-choice') === 'dark') html.classList.replace('light', 'dark');
         } catch (e) {}
         html.classList.add('boot-lock');
-        if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) html.classList.add('boot-intro');
+        // Only a fresh visit to a #section link skips it; a reload after clicking an in-page
+        // link (which leaves a hash in the URL) or #home still plays the opening.
+        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        var deepLink = location.hash && location.hash !== '#home' && !(nav && nav.type !== 'navigate');
+        if (!deepLink && !matchMedia('(prefers-reduced-motion: reduce)').matches) html.classList.add('boot-intro');
       })();
     </script>
 
