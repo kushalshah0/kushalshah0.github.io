@@ -14,7 +14,8 @@ import { setIntro, zoomIntro, ZOOM_MS } from './intro';
  *             rises
  *   zoom      the desktop zooms out into its place in the hero; the page fades in round it
  *
- * #section links and reduced motion skip the zoom: the lock screen just fades once loaded.
+ * A fresh visit to a shared #section link skips the zoom: the lock screen just fades once
+ * loaded. Everything else (reloads, reduced motion too) waits for the click and zooms.
  */
 const MIN_MS = 1200; // from page start, so the lock screen doesn't just flash
 const MAX_MS = 6000; // slow link: stop waiting, the page works without the clip
@@ -115,7 +116,7 @@ if (!boot) {
     boot.classList.add('ready');
     markReady();
     if (!HOLD && !zoomIntro()) {
-      unlock(); // repeat visit / deep link / reduced motion: no need to ask
+      unlock(); // shared #section link: go straight there
       return;
     }
     if (!asked) hint.textContent = 'Click or press Enter to unlock';

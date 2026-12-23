@@ -9,8 +9,8 @@ import { useSyncExternalStore } from 'react';
  *   zoom    the full-screen desktop zooms out into its place in the hero
  *   done    normal page; the day starts
  *
- * The zoom only plays when index.html set `boot-intro` on <html> (no #hash link, motion
- * allowed); otherwise lock goes straight to done.
+ * The zoom only plays when index.html set `boot-intro` on <html> (anything but a fresh
+ * visit to a shared #section link); otherwise lock goes straight to done.
  */
 let phase = document.documentElement.classList.contains('boot-lock') ? 'lock' : 'done';
 const subs = new Set();

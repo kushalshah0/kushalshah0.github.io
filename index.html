@@ -26,8 +26,8 @@
 
     <!-- Before first paint: the saved theme (same key as src/context/themeStorage.js), so dark
          mode doesn't flash light, and which opening to play (src/intro.js): the lock screen
-         always covers loading; the zoom into the hero on every load,
-         without a #section link and with motion allowed. -->
+         always covers loading; the zoom into the hero on every load
+         except a fresh visit to a shared #section link. -->
     <script>
       (function () {
         var html = document.documentElement;
@@ -39,7 +39,8 @@
         // link (which leaves a hash in the URL) or #home still plays the opening.
         var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
         var deepLink = location.hash && location.hash !== '#home' && !(nav && nav.type !== 'navigate');
-        if (!deepLink && !matchMedia('(prefers-reduced-motion: reduce)').matches) html.classList.add('boot-intro');
+        // Reduced motion still gets it: it's one short zoom the visitor starts with their click.
+        if (!deepLink) html.classList.add('boot-intro');
       })();
     </script>
 
