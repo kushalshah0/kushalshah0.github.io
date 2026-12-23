@@ -8,7 +8,7 @@ import skillsIdle from './assets/presenter/skills-idle.webm';
  *
  *   loading   the ring round the avatar fills with real progress (fonts, React mounted,
  *             the desk clip by bytes); the hint says "Starting up…", then "Loading…"
- *   ready     "Click or press Enter to unlock"
+ *   ready     "Click or press Enter to unlock" ("Tap to unlock" on touch screens)
  *             a click (tap on touch screens), Enter or Space unlocks; input during loading
  *             is remembered and unlocks once loaded. No auto-unlock.
  *   unlock    the clock and avatar lift away and the wallpaper eases back from its zoom,
@@ -121,6 +121,8 @@ if (!boot) {
       unlock(); // shared #section link: go straight there
       return;
     }
-    if (!asked) hint.textContent = 'Click or press Enter to unlock';
+    if (!asked) {
+      hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to unlock' : 'Click or press Enter to unlock';
+    }
   });
 }

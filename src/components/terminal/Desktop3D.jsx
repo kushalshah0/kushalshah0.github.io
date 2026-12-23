@@ -15,7 +15,7 @@ import TerminalWindow from './TerminalWindow';
 import BrowserWindow from './BrowserWindow';
 import DevDesk from './character/DevDesk';
 import avatar from '../../assets/avatar.webp';
-import { useIntro, zoomIntro, ZOOM_MS } from '../../intro';
+import { getIntro, onIntro, useIntro, zoomIntro, ZOOM_MS } from '../../intro';
 
 /*
  * My desktop on a light-framed screen, with me at the desk in front of it. useDayScript plays
@@ -123,8 +123,11 @@ const renderWindow = (key, day, props) => {
 };
 
 const MenuBar = ({ app, time, paused, locked, onTogglePause }) => (
-  <div className={`absolute inset-x-0 top-0 z-40 h-[22px] flex items-center gap-3.5 px-3 text-[11px] transition-colors duration-500 ${locked ? 'bg-transparent text-white' : 'bg-white/45 dark:bg-black/40 text-neutral-900 dark:text-white/90'}`}>
-    <span className={`flex items-center gap-3.5 transition-opacity duration-300 ${locked ? 'opacity-0' : 'opacity-100'}`}>
+  <div
+    className={`ws-menubar absolute inset-x-0 top-0 z-40 h-[22px] flex items-center gap-3.5 px-3 text-[11px] transition-colors duration-500 ${locked ? 'bg-transparent text-white' : 'bg-white/45 dark:bg-black/40 text-neutral-900 dark:text-white/90'}`}
+    style={{ translate: '0 calc(var(--ty, 0px) * -1)' }}
+  >
+    <span className={`ws-menu-fade flex items-center gap-3.5 transition-opacity duration-300 ${locked ? 'opacity-0' : 'opacity-100'}`}>
       <Command size={11} />
       <span className="font-semibold">{APPS.find((a) => a.key === app)?.name}</span>
       <span className="opacity-80">File</span>
@@ -144,7 +147,7 @@ const MenuBar = ({ app, time, paused, locked, onTogglePause }) => (
       </button>
       <Wifi size={12} />
       <BatteryFull size={14} />
-      <span className={`tabular-nums font-medium transition-opacity duration-300 ${locked ? 'opacity-0' : ''}`}>Tue {time}</span>
+      <span className={`ws-menu-fade tabular-nums font-medium transition-opacity duration-300 ${locked ? 'opacity-0' : ''}`}>Tue {time}</span>
     </span>
   </div>
 );
@@ -300,13 +303,13 @@ export const LockScreen = ({ brk, className = '', compact = false }) => {
 
 const ZOOM_EASE = 'cubic-bezier(0.7, 0, 0.2, 1)';
 
-const Screen = ({ day, controls, introLocked, canvasH = H, morph = false }) => {
+const Screen = ({ day, controls }) => {
   const fitRef = useRef(null);
   const scale = useFitScale(fitRef);
   const mission = day.mode === 'mission';
   const time = day.finished ? DONE_TIME : STAGES[day.stage].time;
-  const locked = day.brk.lock !== null || introLocked;
-  const winScale = Math.min(1, (canvasH - (H - RECT.top - RECT.height) - RECT.top) / RECT.height);
+  // The break's lock screen; the intro's locked look is CSS (ws-intro-locked, useIntroZoom).
+  const locked = day.brk.lock !== null;
 
   // Front-to-back order for the normal desktop: the current app, then most recent.
   const [order, setOrder] = useState(['meet', 'code', 'term', 'web']);
@@ -332,15 +335,23 @@ const Screen = ({ day, controls, introLocked, canvasH = H, morph = false }) => {
     // wrongly and the dock / pause buttons can't be clicked.
     <div className="relative [transform:translateZ(0)]" data-paused={controls.paused || undefined} data-mode={day.mode} data-hud={day.hud ?? ''}>
       {/* Light bezel: a hairline gradient rim, like aluminium catching the light */}
-      <div className="rounded-[14px] p-[3px] bg-gradient-to-b from-white via-white/70 to-white/40 dark:from-white/30 dark:via-white/10 dark:to-white/5 ring-1 ring-black/[0.06] dark:ring-white/10 shadow-[0_1px_0_rgb(255_255_255/0.8)_inset,0_2px_4px_hsl(var(--shadow)),0_40px_80px_-30px_hsl(var(--shadow))]">
-        <div ref={fitRef} className="relative overflow-hidden rounded-[11px]" style={{ height: canvasH * scale, transition: morph ? `height ${ZOOM_MS}ms ${ZOOM_EASE}` : undefined }}>
-          <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: canvasH, transform: `scale(${scale})`, transition: morph ? `height ${ZOOM_MS}ms ${ZOOM_EASE}` : undefined }}>
+      <div className="ws-bezel rounded-[14px] p-[3px] bg-gradient-to-b from-white via-white/70 to-white/40 dark:from-white/30 dark:via-white/10 dark:to-white/5 ring-1 ring-black/[0.06] dark:ring-white/10 shadow-[0_1px_0_rgb(255_255_255/0.8)_inset,0_2px_4px_hsl(var(--shadow)),0_40px_80px_-30px_hsl(var(--shadow))]">
+        {/* Always 640×400 in layout. The intro's full-screen shape (useIntroZoom) is drawn
+            with --ty: the visible area reaches --ty past the top and bottom (clip-path), the
+            menu bar and dock move out by it and the wallpaper stretches to match. Only
+            compositor-friendly properties, so the zoom never re-lays-out the page. */}
+        <div
+          ref={fitRef}
+          className="ws-fit relative rounded-[11px]"
+          style={{ height: H * scale, clipPath: `inset(calc(var(--ty, 0px) * ${-scale}) 0 round var(--radius, 11px))` }}
+        >
+          <div className="ws-canvas absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }}>
             {/* Wallpaper, one layer per step so the light changes through the day */}
             {WALLPAPERS.map((bg, i) => (
               <div
                 key={bg}
-                className="absolute inset-0 transition-opacity duration-1000"
-                style={{ background: bg, opacity: i === day.stage ? 1 : 0 }}
+                className="ws-wall absolute inset-0 transition-opacity duration-1000"
+                style={{ background: bg, opacity: i === day.stage ? 1 : 0, scale: '1 var(--sy, 1)' }}
               />
             ))}
             <div className={`absolute inset-0 bg-black/45 transition-opacity duration-500 ${mission ? 'opacity-100' : 'opacity-0 dark:opacity-70'}`} />
@@ -349,14 +360,15 @@ const Screen = ({ day, controls, introLocked, canvasH = H, morph = false }) => {
             <LockScreen brk={day.brk} />
 
             {/* Windows; on a shorter full-screen desktop (the intro on a wide screen) they're
-                scaled down from the top to keep clear of the dock. */}
+                scaled down from the top to keep clear of the dock, on a taller one (a phone)
+                they're moved down to the middle (--win-s / --win-y from useIntroZoom). Both
+                ease back during the zoom. */}
             <div
-              className="absolute inset-x-0 top-0"
+              className="ws-wins absolute inset-x-0 top-0"
               style={{
                 height: H,
                 transformOrigin: `50% ${RECT.top}px`,
-                transform: winScale < 1 ? `scale(${winScale})` : undefined,
-                transition: morph ? `transform ${ZOOM_MS}ms ${ZOOM_EASE}` : undefined,
+                transform: 'translateY(var(--win-y, 0px)) scale(var(--win-s, 1))',
               }}
             >
               {APPS.map(({ key }) =>
@@ -386,7 +398,10 @@ const Screen = ({ day, controls, introLocked, canvasH = H, morph = false }) => {
 
             <Toasts toasts={day.toasts} />
             <Switcher hud={day.hud} opened={day.opened} />
-            <div className={`absolute inset-0 z-20 transition-[opacity,transform] duration-500 ${locked ? 'opacity-0 translate-y-3' : ''}`}>
+            <div
+              className={`ws-dock absolute inset-0 z-20 transition-[opacity,transform] duration-500 ${locked ? 'opacity-0 translate-y-3' : ''}`}
+              style={{ translate: '0 var(--ty, 0px)' }}
+            >
               <Dock app={day.app} opened={day.opened} />
             </div>
           </div>
@@ -399,56 +414,128 @@ const Screen = ({ day, controls, introLocked, canvasH = H, morph = false }) => {
 /*
  * The opening (src/intro.js): while the lock screen is up, the screen takes the viewport's
  * shape (taller or shorter than 640×400, menu bar on top, dock at the bottom) and is scaled
- * to fill it, so when the lock screen fades it's this very desktop, full-screen, with
- * nothing cropped. On 'zoom' it shrinks back into place and reshapes to 640×400 as it goes.
+ * to fill it, so when the lock screen fades it's this very desktop, full-screen. On 'zoom'
+ * it shrinks back into place and reshapes to 640×400 as it goes.
+ * Every screen gets its exact shape, so nothing is cropped; on a phone that's a tall
+ * desktop, with the windows in the middle.
  * The screen keeps its locked look (no windows, dock down) until 'unlock'.
  */
-const viewportH = () => Math.round(Math.min(Math.max((W * window.innerHeight) / window.innerWidth, 300), 1600));
+// From 32:9 ultrawides (180) to tall phones (1600).
+const viewportH = () => Math.round(Math.min(Math.max((W * window.innerHeight) / window.innerWidth, 180), 1600));
 
-const useIntroZoom = (ref, intro) => {
-  const [zoom] = useState(zoomIntro);
-  const full = zoom && (intro === 'lock' || intro === 'unlock');
-  const [fullH, setFullH] = useState(viewportH);
-  useEffect(() => {
-    if (!full) return undefined;
-    const onResize = () => setFullH(viewportH());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [full]);
+// The full-screen shape, as CSS variables on the zoom element (read by Screen): --ty how far
+// the screen reaches past the 640×400 box at the top and at the bottom (negative: falls
+// short of it, a wide screen), --sy the wallpaper's stretch to match. Windows stay in the
+// middle on a taller shape; on a shorter one they follow the menu bar down (--win-y) and
+// shrink to keep clear of the dock (--win-s).
+const setFullShape = (el) => {
+  const ch = viewportH();
+  const ty = (ch - H) / 2;
+  el.style.setProperty('--ty', `${ty}px`);
+  el.style.setProperty('--sy', ch / H);
+  el.style.setProperty('--win-y', `${Math.max(0, -ty)}px`);
+  el.style.setProperty('--win-s', Math.min(1, (ch - (H - RECT.top - RECT.height) - RECT.top) / RECT.height));
+  el.style.setProperty('--radius', '0px'); // square corners full-screen, round as it lands
+  return ty;
+};
+const setDesktopShape = (el) => {
+  el.style.setProperty('--ty', '0px');
+  el.style.setProperty('--sy', 1);
+  el.style.setProperty('--win-y', '0px');
+  el.style.setProperty('--win-s', 1);
+  el.style.setProperty('--radius', '11px');
+};
 
+// Driven on the DOM, not through React: each step re-rendering the whole desktop held its
+// first frame back for a long moment on phones (an empty wallpaper after the lock screen,
+// a freeze before the zoom).
+const useIntroZoom = (ref) => {
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !zoom) return undefined;
-    if (intro === 'done') {
-      el.style.transform = '';
-      el.style.transition = '';
-      return undefined;
-    }
-    if (intro === 'zoom') {
-      el.style.transition = `transform ${ZOOM_MS}ms ${ZOOM_EASE}`;
-      el.style.transform = 'none';
-      return undefined;
-    }
+    if (!el || !zoomIntro()) return undefined;
+    let landing = 0;
+
     const cover = () => {
       el.style.transition = 'none';
       el.style.transform = 'none';
-      const r = el.getBoundingClientRect();
+      const ty = setFullShape(el);
+      // Fit the screen itself (the rim is hidden while full-screen) to the viewport. It's
+      // 640×400 in layout; what shows is --ty taller at each end. The zoom scales about
+      // the element's centre, so the screen's centre lands at e + (f - e) * s.
+      const e = el.getBoundingClientRect();
+      const f = el.querySelector('.ws-fit').getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const s = Math.max(vw / r.width, vh / r.height);
-      el.style.transform = `translate(${vw / 2 - (r.left + r.width / 2)}px, ${vh / 2 - (r.top + r.height / 2)}px) scale(${s})`;
+      // From the width alone: the height follows it (useFitScale) and may not have yet.
+      const s = Math.max(vw / f.width, vh / (((H + 2 * ty) * f.width) / W));
+      const ex = e.left + e.width / 2;
+      const ey = e.top + e.height / 2;
+      const dx = vw / 2 - ex - (f.left + f.width / 2 - ex) * s;
+      const dy = vh / 2 - ey - (f.top + (H * f.width) / W / 2 - ey) * s;
+      el.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
     };
-    cover();
-    document.fonts.ready.then(cover); // the hero text reflows when Poppins arrives
-  }, [ref, zoom, intro, fullH]);
+    const land = () => {
+      clearTimeout(landing);
+      el.removeEventListener('transitionend', onEnd);
+      el.style.transform = '';
+      el.style.transition = '';
+      el.classList.remove('ws-morph', 'ws-full');
+    };
+    const onEnd = (e) => {
+      if (e.target === el && e.propertyName === 'transform') land();
+    };
 
-  return { canvasH: full ? fullH : H, morph: zoom && intro === 'zoom' };
+    const apply = () => {
+      const p = getIntro();
+      // Locked look while the lock screen is up (index.css), off from 'unlock' on; no rim
+      // while full-screen (it can't follow the taller shape), back once landed.
+      el.classList.toggle('ws-intro-locked', p === 'lock');
+      el.classList.toggle('ws-full', p !== 'done');
+      if (p === 'lock' || p === 'unlock') {
+        cover();
+      } else if (p === 'zoom') {
+        el.classList.add('ws-morph'); // the reshape's transitions (index.css)
+        setDesktopShape(el);
+        el.style.transition = `transform ${ZOOM_MS}ms ${ZOOM_EASE}`;
+        el.style.transform = 'none';
+      } else if (el.getAnimations().length) {
+        // 'done' while a slow phone is still mid-zoom: clearing the transition now would
+        // make it jump the rest of the way, so let it land first.
+        el.addEventListener('transitionend', onEnd);
+        landing = setTimeout(land, 1000);
+      } else {
+        land();
+      }
+    };
+    apply();
+    const off = onIntro(apply);
+    const onResize = () => {
+      const p = getIntro();
+      if (p === 'lock' || p === 'unlock') cover();
+    };
+    window.addEventListener('resize', onResize);
+    document.fonts.ready.then(onResize); // the hero text reflows when Poppins arrives
+    // The desktop settling to its size after this ran (useFitScale, layout): fit again.
+    const ro = new ResizeObserver(onResize);
+    ro.observe(el.querySelector('.ws-fit'));
+    return () => {
+      off();
+      ro.disconnect();
+      window.removeEventListener('resize', onResize);
+      el.removeEventListener('transitionend', onEnd);
+      clearTimeout(landing);
+    };
+  }, [ref]);
 };
 
+// Desktop3D's view of the opening: only 'done' matters to React. useIntroZoom does the rest
+// on the DOM, so the desktop re-renders once, at the end, not at each step.
+const rendered = (p) => (p === 'done' ? 'done' : 'intro');
+
 const Desktop3D = () => {
-  const intro = useIntro();
+  const intro = useIntro(rendered);
   const zoomRef = useRef(null);
-  const { canvasH, morph } = useIntroZoom(zoomRef, intro);
+  useIntroZoom(zoomRef);
   const tiltRef = useTilt(5);
   const [visible, setVisible] = useState(true);
 
@@ -475,7 +562,7 @@ const Desktop3D = () => {
         />
 
         <div ref={zoomRef} className="relative z-10 origin-center will-change-transform">
-          <Screen day={day} controls={controls} introLocked={intro === 'lock'} canvasH={canvasH} morph={morph} />
+          <Screen day={day} controls={controls} />
         </div>
       </div>
 

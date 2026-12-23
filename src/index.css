@@ -230,6 +230,43 @@
     opacity: 0;
   }
   /* Flat while full-screen; the hero angle eases back in as it lands. */
+  /* The intro's reshape back to 640×400 (Desktop3D useIntroZoom), with the zoom's 1.3 s
+     and curve (ZOOM_MS / ZOOM_EASE). */
+  .ws-morph .ws-fit {
+    transition: clip-path 1.3s cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  .ws-morph .ws-menubar,
+  .ws-morph .ws-dock {
+    transition: translate 1.3s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.5s ease;
+  }
+  .ws-morph .ws-wall {
+    transition: scale 1.3s cubic-bezier(0.7, 0, 0.2, 1), opacity 1s ease;
+  }
+  .ws-morph .ws-wins {
+    transition: transform 1.3s cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  /* Full-screen: no rim (the 3px bezel can't follow the taller shape); it shows on landing. */
+  .ws-full .ws-bezel {
+    background: none;
+    box-shadow: none;
+  }
+  /* The intro's locked desktop (useIntroZoom): no windows, a clear menu bar, the dock down,
+     like Screen's `locked` for the break, but switched without re-rendering the desktop. */
+  .ws-intro-locked .ws-window {
+    opacity: 0 !important;
+    scale: 0.96;
+  }
+  .ws-intro-locked .ws-menubar {
+    background-color: transparent !important;
+    color: #fff !important;
+  }
+  .ws-intro-locked .ws-menu-fade {
+    opacity: 0 !important;
+  }
+  .ws-intro-locked .ws-dock {
+    opacity: 0 !important;
+    transform: translateY(0.75rem) !important;
+  }
   .boot-intro.boot-lock .scene-3d,
   .boot-zoom .scene-3d {
     --bx: 0deg;
@@ -282,7 +319,7 @@
   }
   /* Hero desktop: windows trade places as the day moves between apps. */
   .ws-window {
-    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), scale 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
   }
   /* Dock icon hop when an app becomes active. */
   /* Lock screen: the last minute digit rolls 4 → 5; the break ring fills. */

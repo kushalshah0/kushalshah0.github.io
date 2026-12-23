@@ -25,4 +25,10 @@ const subscribe = (fn) => {
   subs.add(fn);
   return () => subs.delete(fn);
 };
-export const useIntro = () => useSyncExternalStore(subscribe, () => phase);
+// Outside React, for the zoom itself (Desktop3D drives it on the DOM, no re-render).
+export const getIntro = () => phase;
+export const onIntro = subscribe;
+// `select` (a stable function) maps phases, so a component can skip re-rendering on
+// phases it doesn't care about: it only re-renders when the mapped value changes.
+const same = (p) => p;
+export const useIntro = (select = same) => useSyncExternalStore(subscribe, () => select(phase));
