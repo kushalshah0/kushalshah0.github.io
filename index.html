@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" class="light scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Full Stack Developer specializing in scalable web applications, high-performance backends, and interactive user interfaces" />
+    <meta name="keywords" content="full stack developer, web developer, react, node.js, portfolio, kushal shah" />
+    <meta name="author" content="Kushal Shah" />
+    
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Kushal Shah - Full Stack Developer" />
+    <meta property="og:description" content="Full Stack Developer building scalable web applications and high-performance systems" />
+    
+    <!-- Fonts: served from the site (latin subsets from Google Fonts, public/fonts), so no
+         third-party CSS hop before text can render. The two weights the lock screen uses are
+         preloaded; the lock screen text waits for them (below), so it never swaps fonts. -->
+    <link rel="preload" href="/fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/poppins-500.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+      @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 300; font-display: swap; src: url(/fonts/poppins-300.woff2) format('woff2'); }
+      @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/poppins-400.woff2) format('woff2'); }
+      @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/poppins-500.woff2) format('woff2'); }
+      @font-face { font-family: 'Poppins'; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/poppins-600.woff2) format('woff2'); }
+      @font-face { font-family: 'Geist Mono'; font-style: normal; font-weight: 400 500; font-display: swap; src: url(/fonts/geist-mono.woff2) format('woff2'); }
+    </style>
+    
+    <title>Kushal Shah - Full Stack Developer</title>
+
+    <!-- Before first paint: the saved theme (same key as src/context/themeStorage.js), so dark
+         mode doesn't flash light, and which opening to play (src/intro.js): the lock screen
+         always covers loading; the zoom into the hero on every load
+         except a fresh visit to a shared #section link. -->
+    <script>
+      (function () {
+        var html = document.documentElement;
+        try {
+          if (localStorage.getItem('portfolio-pro-theme-choice') === 'dark') html.classList.replace('light', 'dark');
+        } catch (e) {}
+        html.classList.add('boot-lock');
+        // Only a fresh visit to a #section link skips it; a reload after clicking an in-page
+        // link (which leaves a hash in the URL) or #home still plays the opening.
+        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        var deepLink = location.hash && location.hash !== '#home' && !(nav && nav.type !== 'navigate');
+        // Reduced motion still gets it: it's one short zoom the visitor starts with their click.
+        if (!deepLink) html.classList.add('boot-intro');
+        // Lock screen text stays hidden until Poppins is here (or 2.5 s passes on a very slow link),
+        // then fades in, so the big clock never jumps from the fallback font.
+        var shown = false;
+        var show = function () { if (!shown) { shown = true; html.classList.add('boot-fonts'); } };
+        // FontFace.load() resolves when the (preloaded) file is here; document.fonts.load()
+        // would also wait for the page's stylesheet, holding the text back for no reason.
+        if (window.FontFace) {
+          var face = function (w) { return new FontFace('Poppins', 'url(/fonts/poppins-' + w + '.woff2)', { weight: w }).load(); };
+          Promise.all([face('600'), face('500')]).then(show, show);
+          setTimeout(show, 2500);
+        } else show();
+      })();
+    </script>
+
+    <!-- Lock screen: inline so it paints before the JS bundle arrives. src/boot.js fills the
+         ring with real loading progress; a click, Enter or Space unlocks it, like macOS. -->
+    <style>
+      html.boot-lock, html.boot-zoom { overflow: hidden; }
+      #boot { position: fixed; inset: 0; z-index: 100; overflow: hidden; color: #fff; font-family: Poppins, system-ui, sans-serif;
+        display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 9vh 24px 7vh;
+        transition: opacity .35s ease .3s; }
+      /* Same wallpaper as the hero desktop, which takes the viewport's shape during the intro,
+         so the hand-off matches. Slightly zoomed in while locked; it eases back to 1 on unlock,
+         as macOS does. */
+      #boot .wall { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%) scale(1.07);
+        background: linear-gradient(140deg, #fde4cf 0%, #cfe3ff 55%, #a9c8ff 100%); z-index: -2; transition: transform .65s cubic-bezier(.22, 1, .36, 1); }
+      #boot.unlocking .wall { transform: translate(-50%, -50%); }
+      .dark #boot .wall::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .315); }
+      #boot .scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgba(0,0,0,.18), rgba(0,0,0,.04) 45%, rgba(0,0,0,.26)); }
+      .dark #boot .scrim { background: linear-gradient(to bottom, rgba(0,0,0,.32), rgba(0,0,0,.14) 45%, rgba(0,0,0,.4)); }
+      #boot .clock, #boot .user { text-align: center; transition: opacity .35s ease, transform .5s cubic-bezier(.22, 1, .36, 1); text-shadow: 0 1px 12px rgba(20, 30, 60, .18); }
+      #boot .day { font-weight: 500; font-size: clamp(16px, 2vw, 22px); opacity: .9; }
+      #boot .time { font-weight: 600; font-size: clamp(84px, 13vw, 176px); line-height: 1; letter-spacing: -.03em; opacity: .9; font-variant-numeric: tabular-nums; }
+      #boot .avatar { position: relative; width: 76px; height: 76px; margin: 0 auto 12px; }
+      #boot .avatar img { position: absolute; inset: 5px; width: 66px; height: 66px; border-radius: 50%; -o-object-fit: cover; object-fit: cover; background: rgba(255, 255, 255, .35); box-shadow: 0 6px 20px rgba(20, 30, 60, .25); }
+      #boot .progress { position: absolute; inset: 0; transform: rotate(-90deg); }
+      #boot .progress circle { fill: none; stroke-width: 2.5; }
+      #boot .progress .track { stroke: rgba(255, 255, 255, .28); }
+      #boot .progress .fill { stroke: #fff; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 0)); transition: stroke-dashoffset .3s linear, opacity .4s ease; }
+      #boot .name { font-weight: 500; font-size: 15px; }
+      #boot .hint { margin-top: 6px; font-size: 12.5px; opacity: .78; min-height: 1.5em; transition: opacity .3s ease; }
+      #boot.ready .hint { animation: boot-breathe 2.4s ease-in-out infinite; }
+      #boot .day, #boot .time, #boot .name { transition: opacity .3s ease; }
+      html:not(.boot-fonts) #boot :is(.day, .time, .name, .hint) { opacity: 0; }
+      #boot.unlocking .clock { opacity: 0; transform: translateY(-28px); }
+      #boot.unlocking .user { opacity: 0; transform: translateY(14px) scale(.96); }
+      #boot.unlocking { opacity: 0; }
+      @keyframes boot-breathe { 50% { opacity: .45; } }
+    </style>
+    <script type="module" crossorigin src="/assets/index-CjwkZ1jx.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/vendor-wGySg1uH.js">
+    <link rel="modulepreload" crossorigin href="/assets/animations-BnyuB9pU.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-9kYEh48w.css">
+  </head>
+  <body class="antialiased">
+    <div id="boot" role="status" aria-live="polite" aria-label="Loading">
+      <div class="wall"></div>
+      <div class="scrim"></div>
+      <div class="clock"><div class="day">Tuesday</div><div class="time">09:29</div></div>
+      <div class="user">
+        <div class="avatar">
+          <svg class="progress" viewBox="0 0 76 76" aria-hidden="true"><circle class="track" cx="38" cy="38" r="36.5"></circle><circle class="fill" cx="38" cy="38" r="36.5" pathLength="1"></circle></svg>
+          <img src="/assets/avatar-lock-BgiFq_nS.webp" alt="" width="66" height="66" />
+        </div>
+        <div class="name">Kushal Shah</div>
+        <div class="hint">Starting up&hellip;</div>
+      </div>
+    </div>
+    <div id="root"></div>
+  </body>
+</html>
