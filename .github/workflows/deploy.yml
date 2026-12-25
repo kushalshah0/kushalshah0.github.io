@@ -1,7 +1,9 @@
-# The dev branch's copy of the site on GitHub Pages (https://kushalshah0.github.io/, a user
-# site, so it's served from the root). main deploys to Cloudflare Pages (kushal.is-a.dev).
-# For a custom domain here, add public/CNAME with it on this branch.
-name: Deploy dev to GitHub Pages
+# The dev branch's copy of the site: builds dev and publishes dist/ to the gh-pages branch,
+# which GitHub Pages serves (Settings → Pages → Deploy from a branch → gh-pages, root) at
+# https://kushalshah0.github.io/ (a user site, so it's served from the root).
+# main deploys to Cloudflare Pages (kushal.is-a.dev) on its own.
+# For a custom domain here, set `cname` below (it writes gh-pages' CNAME on every deploy).
+name: Deploy dev to gh-pages
 
 on:
   push:
@@ -10,16 +12,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write # push to gh-pages
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: gh-pages
+  cancel-in-progress: true
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,18 +37,13 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Publish to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          path: ./dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./dist
+          # Replace the branch with this build each time instead of piling up history.
+          force_orphan: true
+          commit_message: 'deploy: ${{ github.event.head_commit.message }}'
+          # cname: kushal.is-a.bot
