@@ -1,4 +1,4 @@
-# Cloudflare Pages (GitHub Pages ignores this file).
+# Cloudflare Pages response headers.
 # Vite puts a content hash in every /assets/ file name, so a changed file gets a new URL:
 # browsers can keep these for a year without re-checking. index.html keeps the default
 # (re-checked every load), so a deploy still shows up straight away.
