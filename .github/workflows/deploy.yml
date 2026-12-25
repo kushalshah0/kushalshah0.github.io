@@ -45,5 +45,7 @@ jobs:
           publish_dir: ./dist
           # Replace the branch with this build each time instead of piling up history.
           force_orphan: true
-          commit_message: 'deploy: ${{ github.event.head_commit.message }}'
+          # [CF-Pages-Skip]: Cloudflare Pages (main's host) would otherwise try to build this
+          # branch of built files and fail. GitHub Pages ignores the tag.
+          commit_message: 'deploy: ${{ github.event.head_commit.message }} [CF-Pages-Skip]'
           # cname: kushal.is-a.bot
